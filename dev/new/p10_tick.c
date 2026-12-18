@@ -1,4 +1,9 @@
 
+bool sm_on_title(const sm_game_t *g)
+{
+    return g->screen == SC_TITLE;
+}
+
 void sm_tick(sm_game_t *g, uint32_t now_ms)
 {
     const uint32_t last = g->now;

@@ -6,6 +6,7 @@ cd "$(dirname "$0")/new"
 cat p1_top.c p2_helpers.c p3_sprites.c p4_sound.c p5a_logo.c p5_save.c p5b_learn_data.c p5c_learn.c p6_play.c p7_lights.c p8_upd.c p8b_grow.c p9_loop.c p10_tick.c p11_ouis.c p12_classify.c > ../src/sigmon_core.c
 cd ..
 clang -fsyntax-only -Wall -Wextra -Wconversion -Wsign-conversion -Wshadow -Wpedantic -Werror -std=c11 -Isrc -Istubs src/sigmon_core.c
+grep -q 'buzzer_init(PIN_NUM_BUZZER)' src/menu_sigmon.c || { echo 'the speaker is never switched on'; exit 1; }
 cd host
 for t in harness scenarios fuzz steady; do gcc -O2 -w -std=gnu11 -I../src -I../stubs $t.c -o $t -lm; done
 ./scenarios; ./fuzz 20; ./steady; ./harness
