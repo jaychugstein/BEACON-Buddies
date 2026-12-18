@@ -1,0 +1,37 @@
+--- a/applications/poom_menu/src/poom_menu.c
++++ b/applications/poom_menu/src/poom_menu.c
+@@ -49,6 +49,7 @@
+ #include "menu_i2c_scan.h"
+ #include "menu_ir_universal.h"
+ #include "menu_imu_monitor.h"
++#include "menu_sigmon.h"
+ #include "menu_ws2812_color.h"
+ #include "menu_lua.h"
+ #include "menu_karma.h"
+@@ -1239,6 +1240,18 @@
+ // Menu model (mirrors the app-pack categories)
+ // ==============================================================
+ 
++/**
++ * @brief Internal helper for `action_sigmon`.
++ *
++ * @return void
++ */
++static void action_sigmon_(void)
++{
++    detach_menu_();
++    vTaskDelay(pdMS_TO_TICKS(180U));
++    menu_sigmon_show();
++}
++
+ static const poom_menu_item_t s_apps_beast[] = {
+     {"CLI", action_cli_nfc_},
+ #if CONFIG_OPENTHREAD_ENABLED && CONFIG_OPENTHREAD_CLI
+@@ -1303,6 +1316,7 @@
+ };
+ 
+ static const poom_menu_item_t s_apps_gamer[] = {
++    {"BEACON BUDDIES", action_sigmon_},
+     {"GAME SLOT", action_game_slot_},
+     {"GAME STORE", action_game_store_},
+     //{"BREAKOUT", action_breakout_},
