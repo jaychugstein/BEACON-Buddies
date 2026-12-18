@@ -1,0 +1,779 @@
+[
+ {
+  "name": "ROUTLET",
+  "what": "Wi-Fi routers",
+  "how": "a Wi-Fi router with no maker word in its name",
+  "rarity": "common",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "BELLHOP",
+  "what": "Bell Wi-Fi",
+  "how": "network name is BELL and a number",
+  "rarity": "common",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "RODGIE",
+  "what": "Rogers Wi-Fi",
+  "how": "network name is ROGERS and a code",
+  "rarity": "common",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "TELLUX",
+  "what": "Telus Wi-Fi",
+  "how": "network name is TELUS and a code",
+  "rarity": "common",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "LINKLE",
+  "what": "TP-Link and Linksys routers",
+  "how": "network name is TP-LINK or LINKSYS and a code",
+  "rarity": "common",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "NETTLE",
+  "what": "Netgear routers",
+  "how": "network name is NETGEAR, alone or with a number",
+  "rarity": "common",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "PEBBLE",
+  "what": "eero mesh routers",
+  "how": "eero maker code",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "ECHOWL",
+  "what": "Wi-Fi extenders and mesh spots",
+  "how": "a second box with the same network name, or a name ending in _EXT",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "HOTPUP",
+  "what": "phone hotspots",
+  "how": "the name a phone gives its own hotspot (Sam's iPhone, AndroidAP1234, Galaxy S24...)",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "GAPEY",
+  "what": "open Wi-Fi with no password",
+  "how": "no password",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "SHYFI",
+  "what": "Wi-Fi that hides its name",
+  "how": "hidden network name",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "INKLET",
+  "what": "printers",
+  "how": "a printer's own network (DIRECT- and HP, Epson, Canon or Brother, or HP-Setup)",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "TELLYVIS",
+  "what": "smart TVs",
+  "how": "a TV's own network ([TV], [LG], DIRECT- and BRAVIA...), or a TV appearance",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi, Bluetooth"
+ },
+ {
+  "name": "ROOKOO",
+  "what": "Roku streamers",
+  "how": "Roku maker code, or a DIRECT-roku network",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "VROOMY",
+  "what": "cars",
+  "how": "a car's own network (myChevrolet, Audi_MMI, Uconnect...), or a car appearance",
+  "rarity": "rare",
+  "radio": "Wi-Fi, Bluetooth"
+ },
+ {
+  "name": "RINGLET",
+  "what": "Ring doorbells and cameras",
+  "how": "Ring maker code",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "PEEKABOO",
+  "what": "home cameras (Wyze, Arlo, Blink, Eufy, Tapo)",
+  "how": "Wyze or Arlo maker code, or a camera setup network (Tapo_Cam, Blink, Arlo_VMB)",
+  "rarity": "rare",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "PEDALO",
+  "what": "Peloton bikes",
+  "how": "Peloton maker code",
+  "rarity": "rare",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "SHAPESY",
+  "what": "PlayStations (PS3, PS4, PS5, Vita, PSP, Portal)",
+  "how": "Sony PlayStation maker code",
+  "rarity": "rare",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "SWITCHY",
+  "what": "Nintendo consoles",
+  "how": "Nintendo maker code",
+  "rarity": "rare",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "BOOMBO",
+  "what": "Sonos speakers",
+  "how": "Sonos maker code, or Sonos's Bluetooth company number (0x05A7)",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi, Bluetooth"
+ },
+ {
+  "name": "CLINGO",
+  "what": "gadgets on someone's Wi-Fi",
+  "how": "a gadget on someone's Wi-Fi the game can't name",
+  "rarity": "common",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "SNIFFLE",
+  "what": "phones looking for Wi-Fi",
+  "how": "a phone asking for a network",
+  "rarity": "common",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "PEEPER",
+  "what": "licence plate cameras",
+  "how": "the POOM's own Flock camera check, or Flock's Bluetooth maker number",
+  "rarity": "epic",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "HACKLE",
+  "what": "Wi-Fi pineApples",
+  "how": "the POOM's own Pineapple check",
+  "rarity": "legend",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "GOTCHU",
+  "what": "Pwnagotchis",
+  "how": "the POOM's own Pwnagotchi check",
+  "rarity": "legend",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "BUZZBY",
+  "what": "iPhones, iPads, Apple Watches",
+  "how": "Apple maker code (0x004C)",
+  "rarity": "common",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BUDDLE",
+  "what": "AirPods and Beats",
+  "how": "Apple earbuds message",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "TAGLING",
+  "what": "AirTags and other trackers",
+  "how": "Apple Find My, Google Find Hub or the shared tracker message, or a Chipolo or Pebblebee name",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BEEKON",
+  "what": "store beacons",
+  "how": "iBeacon or Eddystone",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "DROIDLE",
+  "what": "Google gadgets",
+  "how": "Google maker code (0x00E0), when nothing says what it is",
+  "rarity": "common",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "GALAXO",
+  "what": "Samsung gadgets",
+  "how": "Samsung maker code (0x0075), when nothing says what it is",
+  "rarity": "common",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "TAGWAG",
+  "what": "Samsung SmartTags",
+  "how": "SmartTag service (FD5A)",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "TILEBUG",
+  "what": "Tile trackers",
+  "how": "Tile service (FEEC, FEED)",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "GARMOOSE",
+  "what": "Garmin gadgets",
+  "how": "Garmin maker code (0x0087), when nothing says what it is",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "FITLING",
+  "what": "Fitbits",
+  "how": "Fitbit maker code (0x018E), when nothing says what it is",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "TICKLET",
+  "what": "smartwatches",
+  "how": "watch appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "LAPLET",
+  "what": "laptops",
+  "how": "laptop appearance, or Microsoft's device beacon saying laptop",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "PADDLER",
+  "what": "gamepads and joysticks",
+  "how": "gamepad or joystick appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "CLICKIT",
+  "what": "input gadgets",
+  "how": "keyboard and mouse service (1812) or Logitech, when nothing says which",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "WOOFLE",
+  "what": "Bluetooth speakers",
+  "how": "speaker appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "PODLING",
+  "what": "earbuds",
+  "how": "earbud appearance, or Google Fast Pair (FE2C) when nothing says what it is",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "EMBERLY",
+  "what": "Amazon gadgets",
+  "how": "Amazon maker code (0x0171), when nothing says what it is",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "VOLTSY",
+  "what": "Teslas",
+  "how": "Tesla maker code or Tesla name",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SPECKS",
+  "what": "Meta smart glasses (Ray-Ban, Oakley)",
+  "how": "Meta's company or service numbers (like 0x01AB or FD5F) unless an Apple, Microsoft or Samsung number is there too, a Ray-Ban name, or Luxottica's Wi-Fi maker code",
+  "rarity": "epic",
+  "radio": "Bluetooth, Wi-Fi"
+ },
+ {
+  "name": "FLIPPO",
+  "what": "Flipper Zeros",
+  "how": "Flipper name or Flipper service codes (3081 to 3083)",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "WHIRLY",
+  "what": "drones (Remote ID)",
+  "how": "drone Remote ID, over Bluetooth (FFFA) or Wi-Fi (in a beacon or a Wi-Fi Aware message)",
+  "rarity": "epic",
+  "radio": "Bluetooth, Wi-Fi"
+ },
+ {
+  "name": "SHIELDY",
+  "what": "police body cameras",
+  "how": "Axon maker code, or AXON BODY or WATCHGUARD name",
+  "rarity": "legend",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BLIPPET",
+  "what": "mystery Bluetooth gadgets",
+  "how": "anything Bluetooth that doesn't say what it is",
+  "rarity": "common",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "ZIGGLET",
+  "what": "smart homes (Zigbee)",
+  "how": "busy Zigbee channels",
+  "rarity": "rare",
+  "radio": "Zigbee"
+ },
+ {
+  "name": "EARSHOT",
+  "what": "gunshot sensors",
+  "how": "ShotSpotter maker code",
+  "rarity": "legend",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "GAZEBO",
+  "what": "security cameras",
+  "how": "a security camera maker's code (Hikvision, Dahua, Axis, Reolink, Amcrest, Hanwha, Lorex, Verkada, Genetec and others), or a camera maker's setup network",
+  "rarity": "rare",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "HICCUP",
+  "what": "HC Bluetooth boards",
+  "how": "HC-03, HC-05, HC-06 or HC-08 name",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "ESPY",
+  "what": "DIY ESP boards",
+  "how": "setup network named like ESP_1A2B3C, ESP32, TASMOTA or WLED-AP",
+  "rarity": "rare",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "SOCKIT",
+  "what": "smart plugs and switches",
+  "how": "setup network named SHELLY, SMARTLIFE, TAPO_PLUG, WEMO, MEROSS and the like",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "SNAPPER",
+  "what": "GoPros and DJI cameras",
+  "how": "GoPro or DJI maker code, or their own network names (GP and 8 numbers, DJI-, Osmo)",
+  "rarity": "rare",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "TOWERBY",
+  "what": "desktop computers",
+  "how": "desktop appearance, or Microsoft's device beacon saying desktop",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SLABBIT",
+  "what": "tablets",
+  "how": "tablet appearance, or Microsoft's device beacon saying tablet",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "DIALO",
+  "what": "phones",
+  "how": "phone appearance, or Microsoft's device beacon saying Android phone",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "CONSOLLY",
+  "what": "game consoles",
+  "how": "gaming appearance, or Microsoft's device beacon saying Xbox",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BARRUMBLE",
+  "what": "soundbars",
+  "how": "soundbar appearance, or SOUNDBAR in its Bluetooth name",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "CUPPLE",
+  "what": "headphones and headsets",
+  "how": "headphone, headset or neckband appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "HUMBUG",
+  "what": "Bose and JBL sound gear",
+  "how": "Bose or Harman (JBL) maker code, when nothing says what it is",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "AMPY",
+  "what": "home audio and video boxes",
+  "how": "audio and video appearance (amplifiers, receivers, set-top boxes)",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "GAWKY",
+  "what": "monitors and screens",
+  "how": "monitor or display appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BEAMSY",
+  "what": "projectors",
+  "how": "projector appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "STREEMO",
+  "what": "TV streaming gear",
+  "how": "its own network (Chromecast and a number, or DIRECT- and FireTV)",
+  "rarity": "uncommon",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "FRIDGET",
+  "what": "fridges and freezers",
+  "how": "fridge or freezer appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "OVENNA",
+  "what": "ovens",
+  "how": "oven appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "ZAPPO",
+  "what": "microwaves",
+  "how": "microwave appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SUDSY",
+  "what": "washing machines",
+  "how": "washing machine appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "TUMBLY",
+  "what": "clothes dryers",
+  "how": "dryer appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "PERKY",
+  "what": "coffee makers",
+  "how": "coffee maker appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "KETTLEBY",
+  "what": "small appliances",
+  "how": "toaster, iron, hair dryer, curling iron, rice cooker or steamer appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "DUSTBUN",
+  "what": "vacuum cleaners",
+  "how": "vacuum appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SWEEPLE",
+  "what": "robot vacuums",
+  "how": "robot vacuum appearance, or a Roomba- setup network",
+  "rarity": "rare",
+  "radio": "Bluetooth, Wi-Fi"
+ },
+ {
+  "name": "BULBEE",
+  "what": "smart lights",
+  "how": "light fixture or light source appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "THERMOTH",
+  "what": "thermostats",
+  "how": "thermostat appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "HEATHER",
+  "what": "heaters and boilers",
+  "how": "heating appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "CHILLY",
+  "what": "air conditioners",
+  "how": "air conditioning appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "DAMPLE",
+  "what": "humidifiers",
+  "how": "humidifier or dehumidifier appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BREEZLE",
+  "what": "fans",
+  "how": "fan appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "LOCKJAW",
+  "what": "smart locks",
+  "how": "door lock or access appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "GARAGOO",
+  "what": "garage doors and gates",
+  "how": "garage door or gate appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BLINDY",
+  "what": "blinds and curtains",
+  "how": "blinds, curtains, awning or window covering appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "JUICY",
+  "what": "power banks",
+  "how": "power bank appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SMOGGLE",
+  "what": "smoke and gas alarms",
+  "how": "smoke, fire, flame, CO or CO2 sensor appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "DRIPPET",
+  "what": "leak sensors",
+  "how": "leak or rain sensor appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "TATTLER",
+  "what": "motion and door sensors",
+  "how": "motion, occupancy, contact or proximity sensor appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "WEATHERBY",
+  "what": "weather and air sensors",
+  "how": "temperature, humidity, air quality, light or wind sensor appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "FLIPSY",
+  "what": "light switches and buttons",
+  "how": "switch or button appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "PRICKLE",
+  "what": "store price tags and signs",
+  "how": "signage or electronic shelf label appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "ZOOMLET",
+  "what": "scooters and motorbikes",
+  "how": "motorbike, scooter or moped appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BIGRIG",
+  "what": "trucks, buses and RVs",
+  "how": "truck, bus, tractor, camper or RV appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SPOKEY",
+  "what": "bike sensors",
+  "how": "cycling appearance, or the cycling speed service (1816)",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "STRIDO",
+  "what": "step sensors",
+  "how": "walking appearance, or the running speed service (1814)",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "THUMPY",
+  "what": "heart rate straps",
+  "how": "heart rate appearance, or the heart rate service (180D)",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "GOGGLY",
+  "what": "Snap Spectacles",
+  "how": "Snap's company number (0x03C2)",
+  "rarity": "legend",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "CLACKER",
+  "what": "keyboards",
+  "how": "keyboard appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SQUEAKS",
+  "what": "mice and touchpads",
+  "how": "mouse or touchpad appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "REMMY",
+  "what": "remote controls",
+  "how": "remote control or presentation remote appearance",
+  "rarity": "uncommon",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BLINKPAD",
+  "what": "Xbox controllers",
+  "how": "XBOX in its Bluetooth name, only while it pairs or reconnects",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "RASPBY",
+  "what": "Raspberry Pi computers",
+  "how": "Raspberry Pi's Wi-Fi maker codes (like B8:27:EB, DC:A6:32, 2C:CF:67)",
+  "rarity": "rare",
+  "radio": "Wi-Fi"
+ },
+ {
+  "name": "TOCKY",
+  "what": "clocks",
+  "how": "clock appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SQUINTY",
+  "what": "smart glasses from other makers",
+  "how": "eyeglasses appearance, with no Meta or Snap number and no Luxottica maker code",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "BARKODE",
+  "what": "barcode scanners",
+  "how": "barcode scanner appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "PLAYPUP",
+  "what": "media players",
+  "how": "media player appearance",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "HOLLER",
+  "what": "microphones, alarms and bells",
+  "how": "sound source appearance (microphone, alarm, bell, horn, PA)",
+  "rarity": "rare",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "WAYPUP",
+  "what": "GPS pods",
+  "how": "outdoor sports location pod or display appearance",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "TORKY",
+  "what": "smart workshop tools",
+  "how": "measuring tool or workshop tool appearance (calipers, gauges, torque wrenches)",
+  "rarity": "epic",
+  "radio": "Bluetooth"
+ },
+ {
+  "name": "SKYWHALE",
+  "what": "aircraft",
+  "how": "aircraft appearance, unless a drone's Remote ID says drone",
+  "rarity": "legend",
+  "radio": "Bluetooth"
+ }
+]

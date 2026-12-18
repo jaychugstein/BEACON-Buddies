@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BEACON Buddies test page</title>
+<meta name="claude:search" content="Play BEACON Buddies, a creature-collecting game for the POOM handheld, in a browser. Buddies turn up by themselves: hold still, mash A and collect them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe6,#14130f);--ink:light-dark(#1b1a16,#f1ede3);--soft:light-dark(#5c584d,#b8b2a3);--card:light-dark(#fffdf7,#1f1d18);--line:light-dark(#d9d2c2,#38352c);--hot:#ff5a3c;--grass:light-dark(#cfe3b5,#1f3a22);--road:light-dark(#b9b4a8,#3b3a36)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+header,main,section{max-width:1240px;margin:0 auto;padding:0 18px}
+header{padding-top:22px}
+h1{font:400 clamp(30px,5vw,48px)/1.05 Silkscreen,monospace;margin:0 0 6px}
+h2{font:400 26px/1.1 Silkscreen,monospace;margin:28px 0 10px}
+p{margin:0 0 10px;max-width:70ch}
+.note{color:var(--soft);font-size:14px}
+.play{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:22px;align-items:start;margin-top:14px}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr)}}
+.poom{background:linear-gradient(160deg,#2c2c30,#121214);border-radius:34px;padding:18px 20px 22px;box-shadow:0 14px 30px #0006,inset 0 1px 0 #ffffff22;color:#ddd}
+.leds{display:grid;grid-template-columns:repeat(3,18px);grid-template-rows:repeat(3,18px);gap:4px;margin-top:10px}
+.side{display:flex;flex-direction:column;align-items:center}
+.leds i{width:16px;height:16px;border-radius:50%;background:#2a2a2a;box-shadow:inset 0 0 0 2px #0008;transition:background .05s}
+.bezel{background:#050608;border-radius:12px;padding:12px;box-shadow:inset 0 0 0 2px #333}
+canvas.scr{width:100%;aspect-ratio:2/1;display:block;image-rendering:pixelated;background:#000}
+.pad{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px)}
+.dpad button:nth-child(1){grid-area:1/2}.dpad button:nth-child(2){grid-area:2/1}.dpad button:nth-child(3){grid-area:2/3}.dpad button:nth-child(4){grid-area:3/2}
+.poom button{font:16px Silkscreen,monospace;color:#eee;background:#3a3a40;border:0;border-radius:12px;box-shadow:0 4px 0 #18181b;cursor:pointer;touch-action:manipulation}
+.poom button:active,.poom button.on{transform:translateY(3px);box-shadow:0 1px 0 #18181b}
+.ab{display:flex;gap:14px;align-items:center;transform:rotate(-18deg)}
+.ab button{width:62px;height:62px;border-radius:50%;background:var(--hot);color:#fff;font-size:20px}
+.ab button.b{background:#5b5b66;margin-top:26px}
+.shake{display:block;width:100%;margin-top:16px;height:46px}
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:10px;font-size:14px}
+.row label{display:flex;gap:6px;align-items:center}
+.row button{font:600 14px "Space Grotesk",sans-serif;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
+.radio{font:13px Silkscreen,monospace;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--bg)}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 18px;font-size:14px;margin:10px 0 0;padding:0;list-style:none}
+.keys b{font-family:Silkscreen,monospace;font-weight:400}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:40px}
+.gal div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.gal canvas{width:144px;height:144px;image-rendering:pixelated;display:block;margin:0 auto 6px}
+.gal b{font:400 15px Silkscreen,monospace;display:block}
+.gal small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);margin:4px 0}
+.tag.r2{border-color:#3b82f6}.tag.r3{border-color:#a855f7;color:#c084fc}.tag.r4{border-color:var(--hot);color:var(--hot)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.leds i{transition:none}}
+.gal .mine{border-color:var(--hot)}
+</style>
+</head>
+<body>
+<header>
+<h1>BEACON Buddies</h1>
+<p>Play the POOM game right here before you flash it. It's the same game code as the POOM. Buddies turn up by themselves and come to you.</p>
+<p class="note"><b>New in version 0.9.4:</b> a whole new title screen. The O in BEACON is watching you, and its signal wakes up somebody in BUDDIES.</p>
+</header>
+<main>
+<div class="play">
+<div>
+<div class="poom" aria-label="The POOM">
+<div class="bezel"><canvas class="scr" id="scr" width="128" height="64" aria-label="POOM screen"></canvas></div>
+<div class="pad">
+<div class="side"><div class="dpad">
+<button data-b="0" aria-label="Up">^</button><button data-b="2" aria-label="Left">&lt;</button><button data-b="3" aria-label="Right">&gt;</button><button data-b="1" aria-label="Down">v</button>
+</div><div class="leds" id="ledsL" aria-label="Left lights"></div></div>
+<div class="side"><div class="ab"><button class="b" data-b="5" aria-label="B">B</button><button data-b="4" aria-label="A">A</button></div><div class="leds" id="ledsR" aria-label="Right lights"></div></div>
+</div>
+<button class="shake" id="shake">Hold to shake the POOM</button>
+</div>
+<ul class="keys">
+<li><b>Arrows</b> the POOM's arrows</li>
+<li><b>X or Enter</b> A button</li>
+<li><b>Z or Esc</b> B button</li>
+<li><b>Hold space</b> shake the POOM</li>
+<li><b>Hold Q</b> a small wobble</li>
+</ul>
+</div>
+<div class="mapbox">
+<div class="row">
+<button id="skip">Bring me a buddy now</button>
+<button id="reset">Start over</button>
+<label><input type="checkbox" id="snd" checked> Sound</label>
+</div>
+<p class="note" id="resetq" hidden>Tap Start over again to wipe this page's saved catches.</p>
+<p class="note">On the real POOM you have to go out and find them. Catches here are saved in this browser only.</p>
+</div>
+</div>
+<h2>The buddies</h2>
+<p class="note">111 kinds, each with three frames. Every catch gets its own pattern and facing, so each card here keeps changing its look. A red outline means you've caught that kind on this page.</p>
+<div class="gal" id="gal"></div>
+</main>
+<script>
+{
+const WASM="__WASM__";
+const RAR=["Common","Uncommon","Rare","Epic","Legend"],RAD=["Wi-Fi","Bluetooth","Zigbee"];
+const bytes=Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
+const $=id=>document.getElementById(id);
+const KEY="sigmon-save-v2";
+let X;
+const now=()=>Math.floor(performance.now())>>>0;
+const u8=(p,n)=>new Uint8Array(X.memory.buffer,p,n);
+const cstr=p=>{const m=new Uint8Array(X.memory.buffer);let s="";while(m[p])s+=String.fromCharCode(m[p++]);return s};
+const title=s=>s.toLowerCase().replace(/(^|[ ,(])([a-z])/g,(a,b,c)=>b+c.toUpperCase());
+let rs=7;const rnd=()=>{rs=(rs*1103515245+12345)&0x7fffffff;return rs/0x7fffffff};
+let T=[],ID={},dev=[];
+
+function build(){
+ const n=X.w_types();for(let t=0;t<n;t++){T.push({name:cstr(X.w_type_name(t)),hint:cstr(X.w_type_hint(t)),rar:X.w_type_rarity(t),radio:X.w_type_radio(t)});ID[T[t].name]=t}
+ const routers=["ROUTLET","BELLHOP","RODGIE","TELLUX","LINKLE","NETTLE","PEBBLE","BELLHOP","RODGIE","ROUTLET","TELLUX","LINKLE","BELLHOP","ROUTLET","RODGIE","NETTLE"];
+ const home=["INKLET","TELLYVIS","ROOKOO","RINGLET","PEEKABOO","PEDALO","SHAPESY","SWITCHY","BOOMBO","CLINGO","CLINGO","BUZZBY","BUZZBY","BUDDLE","TAGLING","DROIDLE","GALAXO","TAGWAG","TILEBUG","GARMOOSE","FITLING","TICKLET","LAPLET","PADDLER","CLICKIT","WOOFLE","PODLING","EMBERLY","BLIPPET","BLIPPET","ZIGGLET","ECHOWL","SHYFI","SNIFFLE","SOCKIT","SOCKIT","ESPY","SNAPPER","HICCUP","TOWERBY","SLABBIT","DIALO","CONSOLLY","BARRUMBLE","CUPPLE","HUMBUG","AMPY","GAWKY","BEAMSY","STREEMO","FRIDGET","OVENNA","ZAPPO","SUDSY","TUMBLY","PERKY","KETTLEBY","DUSTBUN","SWEEPLE","BULBEE","THERMOTH","HEATHER","CHILLY","DAMPLE","BREEZLE","LOCKJAW","GARAGOO","BLINDY","JUICY","SMOGGLE","DRIPPET","TATTLER","WEATHERBY","FLIPSY","CLACKER","SQUEAKS","REMMY","THUMPY","SPOKEY","BLINKPAD","RASPBY","TOCKY","PLAYPUP","BARKODE","TORKY"];
+ let k=1;const add=(name,set,loud)=>{const t=ID[name];const r=T[t].radio;
+  dev.push({t,set,r,near:0,far:9+rnd()*8,id:(Math.imul(0x9E3779B1,k++)>>>0)||1,ch:r===2?11+k%16:1+5*(k%3),p0:loud??(r===0?-34:(r===1?-48:-42))})};
+ const out=["PEEPER","VOLTSY","VROOMY","HOTPUP","GAPEY","BEEKON","HACKLE","GOTCHU","FLIPPO","WHIRLY","SHIELDY","SPECKS","EARSHOT","GAZEBO","PRICKLE","ZOOMLET","BIGRIG","GOGGLY","STRIDO","SQUINTY","WAYPUP","HOLLER","SKYWHALE"];
+ const all=home.concat(out);
+ /* sets of gadgets, as if you'd gone somewhere new; the page moves on by itself after each catch or two */
+ routers.forEach((r,i)=>{add(r,i,-30);for(let j=0;j<9;j++)add(all[Math.floor(rnd()*all.length)],i)})}
+
+let radio=0,until=0,look=0;
+function radios(t){if(X.w_radio_hold())return;const f=X.w_focus_radio(),slot=[2400,1500,1200];
+ if(f!==3){if(radio!==f){radio=f;until=t+slot[f];look=t+30000}else if(t>look){radio=(f+1)%3;until=t+3000;look=t+30000}else if(t>until)radio=f}
+ else if(t>until){radio=(radio+1)%3;until=t+slot[radio]}
+ X.w_set_radio(radio)}
+let hearNext=0,dry=0,moved=0;   /* nobody home in this set of gadgets: on to the next */
+function hear(t){if(t<hearNext)return;hearNext=t+250;const fch=X.w_focus_channel(),focused=X.w_focus_radio()===radio,tid=X.w_target_id()>>>0;if(tid||X.w_wait_left()>0||X.w_screen()!==2)dry=t;else if(t-dry>9000){moved++;dry=t}
+ const set=(moved+Math.floor(X.w_total()/2))%16;
+ for(const d of dev){if(d.set!==set)continue;d.near=d.id===tid?Math.min(1,d.near+0.02):0;if(d.r!==radio)continue;
+  if(radio===0){if(focused&&fch&&d.ch!==fch)continue;if(!(focused&&fch)&&rnd()>0.3)continue}
+  else if(rnd()>0.7)continue;
+  const dist=d.far+(1.5-d.far)*d.near;   /* the one on the radar comes closer */
+  const rssi=d.p0-27*Math.log10(dist)+(rnd()*6-3);
+  if(rssi<-99)continue;X.w_sight(d.id,d.t,d.r,d.ch,Math.round(Math.max(-127,Math.min(-20,rssi))))}}
+
+const sc=$("scr").getContext("2d"),img=sc.createImageData(128,64);
+function drawScreen(){const fb=u8(X.w_fb(),1024),d=img.data;for(let y=0;y<64;y++)for(let x=0;x<128;x++){const on=(fb[(y>>3)*128+x]>>(y&7))&1,k=(y*128+x)*4;d[k]=on?226:2;d[k+1]=on?240:4;d[k+2]=on?255:10;d[k+3]=255}sc.putImageData(img,0,0)}
+const ledSide=[0,0,0,0,0,0,1,1,1],ledStep=[0,1,2,3,4,5,0,1,2],ledPos=[[[1,3],[2,3],[3,3],[1,2],[2,2],[1,1]],[[1,1],[2,1],[2,2]]];const ledEls=[];for(let i=0;i<9;i++){const e=document.createElement("i");const p=ledPos[ledSide[i]][ledStep[i]];e.style.gridArea=p[1]+"/"+p[0];e.title="Light "+(i+1);$(ledSide[i]?"ledsR":"ledsL").appendChild(e);ledEls.push(e)}
+function drawLeds(){const l=u8(X.w_leds(),27);for(let i=0;i<9;i++){const r=l[i*3],g=l[i*3+1],b=l[i*3+2],on=r|g|b;ledEls[i].style.background=on?`rgb(${r},${g},${b})`:"#2a2a2a";ledEls[i].style.boxShadow=on?`0 0 12px rgb(${r},${g},${b})`:"inset 0 0 0 2px #0008"}}
+
+let ac=null,at=0,oscs=[];
+function sound(){const cut=X.w_tone_cut(),n=X.w_tone_count();if(!ac||!$("snd").checked)return;
+ if(cut){for(const o of oscs)try{o.stop()}catch(e){}oscs=[];at=0}
+ const tv=new Uint16Array(X.memory.buffer,X.w_tones(),n*2);let t=Math.max(at,ac.currentTime);
+ for(let i=0;i<n;i++){const f=tv[i*2],ms=Math.max(10,tv[i*2+1])/1000;if(f){const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.value=0.05;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+ms);oscs.push(o);o.onended=()=>{oscs=oscs.filter(x=>x!==o)}}t+=ms}at=t}
+function unlock(){if(!ac){try{ac=new AudioContext()}catch(e){}}else if(ac.state==="suspended")ac.resume()}
+
+/* a beast, drawn by the game's own code */
+function beastAt(c,t,lookv,f,x,y,s,col){const b=u8(X.w_beast(t,lookv,f),48*48);c.fillStyle=col;for(let r=0;r<48;r++)for(let k=0;k<48;k++)if(b[r*48+k])c.fillRect(x+k*s,y+r*s,s,s)}
+
+const probe=document.createElement("i");probe.hidden=true;document.body.appendChild(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};   /* a colour the canvas can use, light or dark */
+let gal=[],looks=[];
+function buildGallery(){$("gal").innerHTML=T.map((x,i)=>`<div id="gd${i}"><canvas width="48" height="48" id="g${i}"></canvas><b>${x.name}</b><span class="tag r${x.rar}">${RAR[x.rar]} ${RAD[x.radio]}</span><small>${title(x.hint)}</small><small id="gc${i}"></small></div>`).join("");
+ for(let i=0;i<T.length;i++){gal.push($("g"+i).getContext("2d"));looks.push(0)}}
+let lastLook=-1;
+function drawGallery(t){const step=(t/2500|0);if(step!==lastLook){lastLook=step;for(let i=0;i<looks.length;i++)looks[i]=(Math.random()*128)|0}
+ const ink=css("--ink");
+ for(let i=0;i<gal.length;i++){const c=gal[i],n=X.w_count(i);c.clearRect(0,0,48,48);beastAt(c,i,looks[i],[0,1,0,2][((t/260|0)+i)&3],0,0,1,ink);
+  $("gd"+i).classList.toggle("mine",n>0);$("gc"+i).textContent=n?`Caught ${n} time${n>1?"s":""}`:""}}
+
+let shaking=false,wobbling=false;
+const press=b=>{unlock();X.w_button(b)};
+document.querySelectorAll(".poom [data-b]").forEach(el=>el.addEventListener("pointerdown",e=>{e.preventDefault();press(+el.dataset.b)}));
+const sh=$("shake");sh.addEventListener("pointerdown",()=>{unlock();shaking=true;sh.classList.add("on")});
+for(const ev of ["pointerup","pointerleave","pointercancel"])sh.addEventListener(ev,()=>{shaking=false;sh.classList.remove("on")});
+const KB={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,x:4,X:4,Enter:4,z:5,Z:5,Escape:5};
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="BUTTON"&&e.key==="Enter")return;
+ if(e.key in KB){e.preventDefault();if(!e.repeat)press(KB[e.key]);else if(KB[e.key]<4)X.w_held(KB[e.key])}
+ else if(e.key===" "){e.preventDefault();unlock();shaking=true}
+ else if(e.key==="q"||e.key==="Q"){e.preventDefault();wobbling=true}
+});
+addEventListener("keyup",e=>{if(e.key===" ")shaking=false;if(e.key==="q"||e.key==="Q")wobbling=false});
+$("skip").addEventListener("click",()=>X.w_skip_wait());
+let resetArmed=0;
+$("reset").addEventListener("click",()=>{if(Date.now()-resetArmed>4000){resetArmed=Date.now();$("resetq").hidden=false;return}
+ try{localStorage.removeItem(KEY)}catch(e){}X.w_init((Math.random()*4e9)>>>0,now(),0);$("resetq").hidden=true;resetArmed=0});
+
+WebAssembly.instantiate(bytes,{}).then(({instance})=>{X=instance.exports;build();buildGallery();
+ let had=0;try{const s=localStorage.getItem(KEY);if(s){const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(b.length<=X.w_load_max()){u8(X.w_load_buf(),b.length).set(b);had=X.w_load(b.length)}}}catch(e){}
+ X.w_init((Math.random()*4e9)>>>0,now(),had);X.w_set_imu(1);
+ let last=0,gStep=-1;
+ const loop=()=>{const t=now();
+  if(t-last>=40){last=t;
+   radios(t);hear(t);X.w_motion(shaking?30+rnd()*30:(wobbling?8+rnd()*5:rnd()*3));
+   X.w_tick(t);
+   if(X.w_quit()){X.w_save_dirty();X.w_init((Math.random()*4e9)>>>0,t,1)}
+   if(X.w_save_dirty()){try{const b=u8(X.w_save_buf(),X.w_save_size());let s="";for(const v of b)s+=String.fromCharCode(v);localStorage.setItem(KEY,btoa(s))}catch(e){}}
+   drawScreen();drawLeds();sound();if((t/130|0)!==gStep){gStep=t/130|0;drawGallery(t)}}
+  requestAnimationFrame(loop)};
+ requestAnimationFrame(loop)});
+}
+</script>
+</body>
+</html>
