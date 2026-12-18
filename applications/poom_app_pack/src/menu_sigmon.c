@@ -199,6 +199,7 @@ static void sound_task_(void *arg)
 {
     (void)arg;
     sm_tone_t t;
+    buzzer_init(PIN_NUM_BUZZER);   /* the firmware leaves this to each app: without it there's no sound at all */
     while (!s_sound_stop)
     {
         if (xQueueReceive(s_sound_q, &t, pdMS_TO_TICKS(100U)) != pdTRUE)
@@ -853,6 +854,11 @@ static void game_task_(void *arg)
     {
         (void)save_write_(saved, SM_NVS_BACKUP);   /* it reads fine: keep a copy of it as it is now */
     }
+    /* the slow parts first, so the title plays from its very start */
+    sm_steady_t fresh_start = {0};
+    s_steady = fresh_start;
+    const bool imu_ok = poom_imu_stream_try_init();
+    leds_begin_();
     sm_init(g, ((had == SAVE_OK) || (had == SAVE_FROM_BACKUP)) ? saved : NULL, esp_random(), now_ms_());
     if ((had == SAVE_FROM_BACKUP) || (had == SAVE_UNREADABLE))
     {
@@ -865,11 +871,7 @@ static void game_task_(void *arg)
     }
     s_salt = g->save.salt;
     s_plays = g->save.plays;
-    sm_steady_t fresh_start = {0};
-    s_steady = fresh_start;
-    const bool imu_ok = poom_imu_stream_try_init();
     g->imu_ok = imu_ok;
-    leds_begin_();
     uint32_t last_save = 0U;
     bool save_warned = false;
     s_look_round_ms = now_ms_() + SM_LOOK_ROUND_EVERY_MS;
@@ -881,7 +883,10 @@ static void game_task_(void *arg)
         {
             sm_press(g, b.button, b.at_ms, b.held);
         }
-        radio_manage_(g);
+        if (!sm_on_title(g))
+        {
+            radio_manage_(g);   /* starting a radio takes a moment, which would trip up the title */
+        }
         radio_poll_(g);
         g->radio_now = s_radio;
         sm_motion(g, motion_(g, imu_ok));

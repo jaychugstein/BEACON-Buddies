@@ -276,6 +276,7 @@ typedef struct
 #define SM_STEADY_LOST (25U)              /* this many missed in a row (a second): the chip has stopped answering */
 float sm_steady(sm_steady_t *s, const float acc_mg[3], const float gyro_dps[3]);
 float sm_steady_missed(sm_steady_t *s);   /* no reading this time: what to use instead */
+bool sm_on_title(const sm_game_t *g);                       /* showing the title screen */
 void sm_tick(sm_game_t *g, uint32_t now_ms);                /* about 20 times a second: think and draw */
 void sm_save_seal(sm_save_t *s);                            /* sets the check value before writing */
 bool sm_save_valid(const sm_save_t *s);

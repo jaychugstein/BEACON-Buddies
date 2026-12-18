@@ -6,7 +6,7 @@ A creature-catching game for the [POOM](https://github.com/The-POOM/the_poom) ha
 
 ![BEACON Buddies screens](screenshots/screens.png)
 
-**Version 0.9.4** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#install-it-on-your-poom)
+**Version 0.9.5** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#install-it-on-your-poom)
 
 ## What is a BEACON Buddy?
 
@@ -426,7 +426,7 @@ it can tell "already caught" without knowing what the gadget was. Places are kep
 You need the POOM firmware at `~/esp/the_poom` and ESP-IDF on your Mac, the same setup that
 builds PolterPoom.
 
-1. Put `BeaconBuddies-v0.9.4.zip`, `beacon-build.sh` and `beacon-flash.sh` in Downloads.
+1. Put `BeaconBuddies-v0.9.5.zip`, `beacon-build.sh` and `beacon-flash.sh` in Downloads.
 2. Open Terminal and run:
    ```
    bash ~/Downloads/beacon-build.sh
@@ -463,7 +463,7 @@ Buddies come to you there, so you can try a catch from the couch. Just this once
   moves into its slot with its nickname, and kinds you'd caught 5 or 15 times are big or mega. Those
   old saves didn't keep the three scores, so they show as **?** and the value is worked out from the
   level. Going back to an older version afterwards starts a new save.
-- Version 0.9.4 builds into POOM firmware 1.0.19 (December 12, 2026) with the POOM's own tools, has been
+- Version 0.9.5 builds into POOM firmware 1.0.19 (December 12, 2026) with the POOM's own tools, has been
   tested heavily on a computer, and has been played on a real POOM.
 - Nest cameras can't be told apart from Nest thermostats and smoke alarms (they share a maker code), so they aren't named.
 - Some maker codes in the POOM's own detector lists belong to other companies (for example 00:0E:58 is Sonos and AC:3A:7A is Roku), so BEACON Buddies uses the official IEEE list instead.

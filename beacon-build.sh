@@ -1,5 +1,5 @@
 #!/bin/bash
-# BEACON Buddies build script (v0.9.4)
+# BEACON Buddies build script (v0.9.5)
 # Puts BEACON Buddies into the POOM firmware at ~/esp/the_poom and builds it.
 # Run it with:  bash ~/Downloads/beacon-build.sh
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.5 (December 18, 2026)
+
+- Sound works on the POOM. The game never switched the speaker on, so it was silent unless another app already had
+- The title plays smoothly from its very start: the radios wait until you start the hunt
+
 ## 0.9.4 (December 18, 2026)
 
 - A new title screen with new lettering. The O in BEACON is a big eye: it wakes up, sends a signal down
