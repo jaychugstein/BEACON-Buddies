@@ -1,6 +1,6 @@
 # BEACON Buddies
 
-**Go for a walk. Find tiny creatures living in the Wi-Fi. Try not to scare them.**
+**Find tiny creatures living in the signals that surround us every day!**
 
 A creature-catching game for the [POOM](https://github.com/The-POOM/the_poom) handheld, with 111 Buddies to find in the real world.
 
