@@ -1,14 +1,22 @@
 # BEACON Buddies
 
-[![Install on your POOM](https://jaychugstein.github.io/POOM-Apps/images/install.png)](https://jaychugstein.github.io/POOM-Apps/#BeaconBuddies)
+<p align="center">
+  <img src="screenshots/header.png" alt="BEACON Buddies on a POOM">
+</p>
+
+<p align="center">
+  <a href="https://jaychugstein.github.io/POOM-Apps/#BeaconBuddies"><img src="https://jaychugstein.github.io/POOM-Apps/images/install.png" alt="Install on your POOM" width="200"></a>
+</p>
 
 **Find tiny creatures living in the signals that surround us every day!**
 
 A creature-catching game for the [POOM](https://github.com/The-POOM/the_poom) handheld, with 111 Buddies to find in the real world.
 
-![BEACON Buddies screens](screenshots/screens.png)
+<p align="center">
+  <img src="screenshots/screens.png" alt="BEACON Buddies screens">
+</p>
 
-**Version 0.9.5** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#install-it-on-your-poom)
+**Version 0.9.5** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#put-it-on-your-poom)
 
 ## What is a BEACON Buddy?
 
@@ -122,7 +130,9 @@ Everybody's hands are different, and so is every POOM, so the game learns yours.
 Want to see it working? Open **HOW TO PLAY** and go to **TRY IT: HOLD STILL**. The bar is how much you're
 moving right now. Stay under the first mark and even a legend would stick around.
 
-<img src="screenshots/hold-still.png" width="340" alt="The hold still test">
+<p align="center">
+  <img src="screenshots/hold-still.png" alt="The hold still test" width="340">
+</p>
 
 ## One of each
 
@@ -423,9 +433,11 @@ It doesn't save network names or device addresses. For each catch it keeps only 
 buddy, its look and a scrambled number, made with a secret that's different on every POOM, so
 it can tell "already caught" without knowing what the gadget was. Places are kept the same way.
 
-## Install it on your POOM
+## Put it on your POOM
 
-[![Install on your POOM](https://jaychugstein.github.io/POOM-Apps/images/install.png)](https://jaychugstein.github.io/POOM-Apps/#BeaconBuddies)
+<p align="center">
+  <a href="https://jaychugstein.github.io/POOM-Apps/#BeaconBuddies"><img src="https://jaychugstein.github.io/POOM-Apps/images/install.png" alt="Install on your POOM" width="200"></a>
+</p>
 
 1. Open **[the install page](https://jaychugstein.github.io/POOM-Apps/#BeaconBuddies)** in **Chrome or Edge** on a computer.
 2. Switch your POOM off and plug it in, using its right-side port. Hold **A** while you switch it on.
@@ -501,6 +513,6 @@ Buddies come to you there, so you can try a catch from the couch. Just this once
   A normal hand caught a common Buddy every time and a legend about 9 times in 10. Your POOM may differ a
   little, so the TRY IT: HOLD STILL page shows you what it's really reading.
 
-## Credits
+## Licence
 
-See [CREDITS.md](CREDITS.md). MIT licence, see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md). Made by Jay Chugstein.
