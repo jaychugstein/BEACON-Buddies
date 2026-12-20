@@ -12,6 +12,9 @@ struct sm_game_s;
 static void sm_border_check_(const void *gp);
 #define sm_border_check(g) sm_border_check_((const void *)(g))
 #include "../src/sigmon_core.c"
+/* most tests start past the question about flashing, with the lights on */
+static void past_ask(sm_game_t *g, const sm_save_t *s, uint32_t seed, uint32_t now) { sm_init(g, s, seed, now); if (g->screen == SC_ASK) { g->save.lights = LT_MEDIUM; g->screen = SC_TITLE; } }
+#define sm_init past_ask
 /* the unpacked art must match the original art exactly, pixel for pixel */
 #define sm_sprite full_sprite
 #define sm_shape full_shape
@@ -660,8 +663,14 @@ int main(void)
     press(SM_BTN_B, "menu");
     tick(100, "menu"); dump("18b_menu6");
     /* no light check any more: five lines in the menu, LEAVE last */
-    expect(MENU_ITEMS == 5, "five menu lines");
-    G.menu_sel = 4; press(SM_BTN_A, "quit");
+    expect(MENU_ITEMS == 6, "six menu lines");
+    {
+        static const uint8_t want[5] = {LT_LOW, LT_OFF, LT_HIGH, LT_MEDIUM, LT_LOW};
+        G.menu_sel = MENU_LIGHTS; G.save.lights = LT_MEDIUM;
+        for (int k = 0; k < 5; ++k) { press(SM_BTN_A, "lights"); expect(G.save.lights == want[k], "LIGHTS steps down, then round"); tick(100, "lights"); expect((sm_light_level(&G) == 0U) == (G.leds[0][2] == 0U), "the lights show how bright"); if (k == 1) dump("18c_menu_off"); }
+        dump("18d_menu_low"); G.save.lights = LT_MEDIUM;
+    }
+    G.menu_sel = 5; press(SM_BTN_A, "quit");
     expect(G.quit, "leave from menu");
 
     /* ---------------- 0.4.0: new sorting rules ---------------- */

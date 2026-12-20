@@ -39,7 +39,11 @@ void sm_init(sm_game_t *g, const sm_save_t *save, uint32_t seed, uint32_t now_ms
         const uint32_t until = now_ms + w * 1000U;
         g->next_ms = ((int32_t)(until - g->next_ms) > 0) ? until : g->next_ms;
     }
-    g->screen = SC_TITLE;
+    if (g->save.lights >= LT_KINDS)
+    {
+        g->save.lights = LT_ASK;
+    }
+    g->screen = (g->save.lights == LT_ASK) ? SC_ASK : SC_TITLE;   /* asked once, before anything flashes */
     g->target = -1;
     g->focus_radio = SM_RADIO_NONE;
     g->radio_now = SM_RADIO_NONE;
@@ -73,6 +77,15 @@ void sm_press(sm_game_t *g, uint8_t btn, uint32_t at_ms, bool held)
     }
     switch (g->screen)
     {
+        case SC_ASK:
+            /* a moment first, so the press that opened the game can't answer it */
+            if (((btn == SM_BTN_A) || (btn == SM_BTN_B)) && ((g->now - g->screen_ms) > 700U))
+            {
+                g->save.lights = (btn == SM_BTN_A) ? LT_MEDIUM : LT_OFF;
+                g->save_dirty = true;
+                go(g, SC_TITLE);
+            }
+            break;
         case SC_TITLE:
             if (btn == SM_BTN_A)
             {
@@ -171,6 +184,12 @@ void sm_press(sm_game_t *g, uint8_t btn, uint32_t at_ms, bool held)
                     case 2: g->help_page = 0; go(g, SC_HELP); break;
                     case 3:
                         g->save.sound = (uint8_t)(g->save.sound ? 0U : 1U);
+                        g->save_dirty = true;
+                        snd_click(g, 1600U);
+                        break;
+                    case MENU_LIGHTS:
+                        /* down a step each press, then round to the brightest */
+                        g->save.lights = (uint8_t)((g->save.lights <= LT_OFF) ? LT_HIGH : (g->save.lights - 1U));
                         g->save_dirty = true;
                         snd_click(g, 1600U);
                         break;

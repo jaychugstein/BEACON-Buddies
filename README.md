@@ -16,7 +16,7 @@ A creature-catching game for the [POOM](https://github.com/The-POOM/the_poom) ha
   <img src="screenshots/screens.png" alt="BEACON Buddies screens">
 </p>
 
-**Version 0.9.5** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#put-it-on-your-poom)
+**Version 0.9.6** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#put-it-on-your-poom)
 
 ## What is a BEACON Buddy?
 
@@ -62,6 +62,9 @@ lamp post.
 
 ## How to play
 
+> **Flashing lights:** the game flashes the POOM's lights and screen. It asks whether you want that before
+> anything flashes, and **LIGHTS: OFF** in the menu stops it all. See [Turning the lights down or off](#turning-the-lights-down-or-off).
+
 1. **Open it.** On the POOM, pick **THE GAMER**, **GAME SLOT**, then **PLAY CURRENT GAME**. The first time, four short pages
    show you the ropes, and the last one lets you practise holding still. Everything else is in the menu
    under HOW TO PLAY.
@@ -95,7 +98,7 @@ lamp post.
    <img src="screenshots/stay-still.png" width="340" alt="STAY STILL"> <img src="screenshots/analyze.png" width="340" alt="Analyzing a shadow">
 
 7. **MASH A!** Out it pops, and now you've got to reel it in. Press **A** as fast as you can before time
-   runs out, but don't wave the POOM about or it'll wriggle free.
+   runs out. The holding still is over, so shake, wobble and bounce all you like.
 
    <img src="screenshots/mash.png" width="340" alt="MASH A!">
 
@@ -125,7 +128,7 @@ Everybody's hands are different, and so is every POOM, so the game learns yours.
   stiller than you usually are. Breathe out. Tuck your elbows in.
 - **No cheating.** Shaking the POOM while you hunt won't make it go easy on you later, and walking
   through a catch doesn't work. It can tell.
-- **Mashing is allowed to be messy.** The little knock from each press doesn't count against you.
+- **Only the scan needs you still.** Once the Buddy pops out and it's time to mash, moving doesn't matter at all.
 
 Want to see it working? Open **HOW TO PLAY** and go to **TRY IT: HOLD STILL**. The bar is how much you're
 moving right now. Stay under the first mark and even a legend would stick around.
@@ -188,7 +191,7 @@ counts for less and the bar slips back faster.
 | epic | 65 s | 17 s | 5 s | 16 s | about 4 |
 | legend | 50 s | 20 s | 6 s | 18 s | about 4.7 |
 
-Presses a second is how fast you need to press A, holding the POOM still, to fill the bar in time.
+Presses a second is how fast you need to press A to fill the bar in time.
 
 Every catch gets a **value out of 50**, fixed the moment you catch it, so two of the same kind can be
 very different.
@@ -238,7 +241,7 @@ How hard a catch is depends only on how rare the buddy is, never on how many you
 On the compare screen, LEFT and RIGHT pick one and A chooses it. Holding LEFT or RIGHT in MY BUDDIES
 flips pages quickly.
 
-The menu has BACK TO RADAR, MY BUDDIES, HOW TO PLAY, SOUND ON/OFF and LEAVE. MY BUDDIES has one page
+The menu has BACK TO RADAR, MY BUDDIES, HOW TO PLAY, SOUND ON/OFF, LIGHTS and LEAVE. MY BUDDIES has one page
 for each kind you've caught, from common to legend.
 
 ## The 111 Buddies
@@ -408,7 +411,7 @@ laid out on your POOM. Only the parties (a catch, a milestone, a buddy going meg
 | close enough to catch | flashing white: press A |
 | detecting | white, getting brighter as it locks on, with red mixed in and a red flicker as it gets scared |
 | analyzing | blue with quick white blinks, then its rarity's colour once it shows itself |
-| mash time | its rarity's colour, brighter as the bar fills, white blinks near the end, red if you move |
+| mash time | its rarity's colour, brighter as the bar fills, white blinks near the end |
 | caught! | a white flash, then a party. Rarer ones get a longer party |
 | after a catch | a soft glow in its rarity's colour |
 | MY BUDDIES and the learn pages | its rarity's colour, so it changes as you flip through |
@@ -423,6 +426,21 @@ laid out on your POOM. Only the parties (a catch, a milestone, a buddy going meg
 | the title | a white blink with BEA and with CON, a sweep of colours with BUDDIES, a soft white blink with each note of the line, then a slow rainbow |
 | how to play | a slow rainbow |
 | TRY IT: HOLD STILL | green when you're rock steady, yellow-green when you're steady, red flashes when you move too much |
+
+### Turning the lights down or off
+
+<img src="screenshots/flashing-lights.png" width="340" alt="The game asking about flashing lights"> <img src="screenshots/menu.png" width="340" alt="The menu with LIGHTS in it">
+
+Open the menu with **B**, go to **LIGHTS** and press **A** to step through **HIGH**, **MEDIUM**, **LOW** and **OFF**.
+The lights glow while you choose, so you can see how bright each one is. The game remembers your choice.
+
+**OFF** does more than switch off the lights: the screen stops flashing too. No white flashes, no blinking
+words, no flickering. You won't miss anything, because everything the lights tell you is also on the screen.
+
+The very first time you open the game, it asks about flashing before anything has flashed. This only
+covers BEACON Buddies: the POOM's own menu runs its own lights. If flashing lights can cause you or someone
+near you a seizure, please go by your doctor's advice. This setting cuts the flashing, but it isn't a medical
+promise.
 
 Rarity colours: green common, blue uncommon, purple rare, orange epic, shimmering gold legend.
 
@@ -452,7 +470,7 @@ To open it again later: **THE GAMER**, then **GAME SLOT**, then **PLAY CURRENT G
 You need the POOM firmware at `~/esp/the_poom` and ESP-IDF on your Mac, the same setup that
 builds PolterPoom.
 
-1. Put `BeaconBuddies-v0.9.5.zip`, `beacon-build.sh` and `beacon-flash.sh` in Downloads.
+1. Put `BeaconBuddies-v0.9.6.zip`, `beacon-build.sh` and `beacon-flash.sh` in Downloads.
 2. Open Terminal and run:
    ```
    bash ~/Downloads/beacon-build.sh
@@ -491,8 +509,8 @@ Buddies come to you there, so you can try a catch from the couch. Just this once
   moves into its slot with its nickname, and kinds you'd caught 5 or 15 times are big or mega. Those
   old saves didn't keep the three scores, so they show as **?** and the value is worked out from the
   level. Going back to an older version afterwards starts a new save.
-- Version 0.9.5 builds into POOM firmware 1.0.19 (December 12, 2026) with the POOM's own tools, has been
-  tested heavily on a computer, and has been played on a real POOM.
+- Version 0.9.6 builds into POOM firmware 1.0.19 (December 12, 2026) with the POOM's own tools and has been
+  tested heavily on a computer. Version 0.9.5 was played on a real POOM.
 - Nest cameras can't be told apart from Nest thermostats and smoke alarms (they share a maker code), so they aren't named.
 - Some maker codes in the POOM's own detector lists belong to other companies (for example 00:0E:58 is Sonos and AC:3A:7A is Roku), so BEACON Buddies uses the official IEEE list instead.
 - The POOM's chip only hears Bluetooth Low Energy, so classic Bluetooth gadgets, like older

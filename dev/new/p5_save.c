@@ -241,7 +241,7 @@ static bool from_v5(sm_save_t *s)
         b->level = (uint8_t)((b->level & (uint8_t)~SM_LEVEL_BITS) | (b->value & SM_LEVEL_BITS));
     }
     s->grow_at = 0U;
-    s->pad_b = 0U;
+    s->lights = LT_ASK;
     s->version = SM_VERSION;
     sm_save_seal(s);
     return sm_save_valid(s);
@@ -683,37 +683,11 @@ static float calm_line(const sm_game_t *g, uint8_t rar)
     return hand_of(g) * s_calm_times[(rar < SM_RARITIES) ? rar : 0U];
 }
 
-/* While you mash, each press knocks the POOM a little. That isn't moving: between presses it goes
-   quiet again. So this is the average of the quieter half of the last third of a second, which stays
-   low for tapping and high for walking or waving it about. */
-static float mash_move(const sm_game_t *g)
-{
-    float v[8];
-    for (int i = 0; i < 8; ++i)
-    {
-        int k = i;
-        for (; (k > 0) && (v[k - 1] > g->lately[i]); --k)
-        {
-            v[k] = v[k - 1];
-        }
-        v[k] = g->lately[i];
-    }
-    return (v[0] + v[1] + v[2] + v[3]) / 4.0f;
-}
-
-static bool mash_shaky(const sm_game_t *g)
-{
-    const float line = hand_of(g) * SM_MASH_TIMES;
-    return g->imu_ok && (mash_move(g) > ((line > SM_MASH_LEAST) ? line : SM_MASH_LEAST));
-}
-
 void sm_motion(sm_game_t *g, float shake)
 {
     g->shake_raw = shake;
     /* rises fast, settles over about a quarter second */
     g->shake = (shake > g->shake) ? (g->shake * 0.3f + shake * 0.7f) : (g->shake * 0.7f + shake * 0.3f);
-    g->lately[g->lately_at & 7U] = shake;
-    g->lately_at = (uint8_t)((g->lately_at + 1U) & 7U);
     /* learning your hand, a second at a time. Never during a catch: that's the test. A stiller second
        counts for more than a shakier one, so it settles on you at your steadiest. */
     if (!g->imu_ok || (g->screen == SC_ENCOUNTER))
@@ -982,6 +956,18 @@ static void go(sm_game_t *g, uint8_t sc)
     g->screen = sc;
     g->screen_ms = g->now;
     g->title_step = 0U;
+}
+
+/* LIGHTS: OFF means nothing flashes, on the screen either */
+static bool no_flash(const sm_game_t *g)
+{
+    return (g->save.lights == LT_OFF) || (g->save.lights == LT_ASK);
+}
+
+uint8_t sm_light_level(const sm_game_t *g)
+{
+    static const uint8_t level[LT_KINDS] = {0U, 0U, 16U, 64U, 112U};
+    return level[(g->save.lights < LT_KINDS) ? g->save.lights : LT_ASK];
 }
 
 static void flash_msg(sm_game_t *g, const char *m, uint32_t ms)
@@ -1751,9 +1737,9 @@ static const char *const s_help_title[HELP_PAGES] = {
 static const char *const s_help[HELP_PAGES] = {
     "GADGETS ALL AROUND YOU SEND OUT SIGNALS, AND SOME HAVE A BUDDY HIDING INSIDE OF THEM. THERE ARE 111 BUDDIES TO FIND.",
     "WAIT FOR A BUDDY TO POP UP! THE RADAR SHOWS HOW CLOSE IT IS, NOT WHICH WAY. WARMER & COLDER TELL YOU IF YOU'RE ON TRACK.",
-    "WHEN IT SAYS CATCH IT, PRESS A. HOLD STILL WHILE IT SCANS OR IT GETS SCARED AND RUNS. THEN MASH A AND KEEP STEADY WHILE YOU REEL IT IN.",
+    "WHEN IT SAYS CATCH IT, PRESS A. HOLD STILL WHILE IT SCANS OR IT GETS SCARED AND RUNS. THEN MASH A! MOVE ALL YOU LIKE.",
     "HOLD IT LIKE YOU WILL FOR A CATCH. KEEP THE BAR LOW!",
-    "BLUE TO RED: YOU'RE GETTING CLOSER. WHITE FLASH: PRESS A. AMBER BLINK: IT'S ABOUT TO LEAVE. RED FLICKER: YOU'RE SCARING IT.",
+    "BLUE TO RED: CLOSER. WHITE FLASH: PRESS A. AMBER BLINK: LEAVING SOON. RED: IT'S SCARED. THE MENU CAN DIM THEM OR STOP ALL FLASHING.",
     "A BUDDY'S LIGHTS SHOW HOW RARE IT IS. GREEN: COMMON. BLUE: UNCOMMON. PURPLE: RARE. ORANGE: EPIC. GOLD: LEGEND.",
     "GET CLOSE, STAY STILL AND MASH FAST FOR MORE VALUE. RARE ONES GET EXTRA. 50 IS THE MOST. ON A TABLE, STEADY ONLY EARNS HALF.",
     "YOU KEEP ONE OF EACH KIND. CATCH ANOTHER AND YOU SEE BOTH, THEN KEEP YOURS OR SWAP. SWAP AND THE OLD ONE IS GONE.",
@@ -1916,7 +1902,7 @@ static void draw_radar(sm_game_t *g)
         if (restless(g))
         {
             /* it won't wait much longer; in its last few seconds the word flashes */
-            if ((patience_left(g) >= 5000U) || (((g->now / 250U) & 1U) == 0U))
+            if (no_flash(g) || (patience_left(g) >= 5000U) || (((g->now / 250U) & 1U) == 0U))
             {
                 (void)text(g, px0, 16, "HURRY!", F_BIG, C_WHITE);
             }
@@ -1964,7 +1950,7 @@ static void draw_radar(sm_game_t *g)
         {
             word = "COLD";
         }
-        if (!ready || (((g->now / 250U) & 1U) == 0U))
+        if (!ready || no_flash(g) || (((g->now / 250U) & 1U) == 0U))
         {
             (void)text(g, px0, 46, word, F_SMALL, C_WHITE);
         }
@@ -1990,7 +1976,7 @@ static void draw_radar(sm_game_t *g)
     {
         static const char *const words[3] = {"A BUDDY IS NEARBY!", "A NEW KIND IS NEARBY!", "A RARE ONE IS NEARBY!"};
         /* the note flashes between white-on-black and black-on-white */
-        const bool inv = ((((g->now - (g->banner_until - SM_BANNER_MS)) / 300U) & 1U) == 0U) || (g->banner_kind == 0U);
+        const bool inv = no_flash(g) || ((((g->now - (g->banner_until - SM_BANNER_MS)) / 300U) & 1U) == 0U) || (g->banner_kind == 0U);
         fill(g, 3, 3, 122, 9, inv ? C_WHITE : C_BLACK);
         if (!inv)
         {
@@ -2000,22 +1986,33 @@ static void draw_radar(sm_game_t *g)
     }
 }
 
+/* ---- the first thing anyone sees: nothing has flashed yet ---- */
+
+static void draw_ask(sm_game_t *g)
+{
+    text_c(g, 64, 5, "FLASHING LIGHTS", F_BIG, C_WHITE);
+    hline(g, 4, 15, 120, C_WHITE);
+    text_c(g, 64, 20, "THE LIGHTS AND SCREEN FLASH.", F_SMALL, C_WHITE);
+    text_c(g, 64, 28, "TURN THE FLASHING OFF?", F_SMALL, C_WHITE);
+    text_c(g, 64, 40, "IT'S ALSO IN THE MENU.", F_SMALL, C_WHITE);
+    (void)text(g, 5, 56, "A KEEP IT ON", F_SMALL, C_WHITE);
+    (void)text(g, 122 - text_w("B TURN IT OFF", F_SMALL), 56, "B TURN IT OFF", F_SMALL, C_WHITE);
+}
+
 /* ---- the pause menu ---- */
 
-#define MENU_ITEMS (5)
+#define MENU_ITEMS (6)
+#define MENU_LIGHTS (4)
 
 static void draw_menu(sm_game_t *g)
 {
-    (void)text(g, 5, 4, "MENU", F_SMALL, C_WHITE);
-    char b[24];
-    found_text(g, b, 24);
-    (void)text(g, 122 - text_w(b, F_SMALL), 4, b, F_SMALL, C_WHITE);
-    hline(g, 4, 11, 120, C_WHITE);
-    const char *items[MENU_ITEMS] = {"BACK TO RADAR", "MY BUDDIES", "HOW TO PLAY", g->save.sound ? "SOUND: ON" : "SOUND: OFF", "LEAVE"};
+    static const char *const lit[LT_KINDS] = {"LIGHTS: OFF", "LIGHTS: OFF", "LIGHTS: LOW", "LIGHTS: MEDIUM", "LIGHTS: HIGH"};
+    const char *items[MENU_ITEMS] = {"BACK TO RADAR", "MY BUDDIES", "HOW TO PLAY", g->save.sound ? "SOUND: ON" : "SOUND: OFF",
+                                     lit[(g->save.lights < LT_KINDS) ? g->save.lights : LT_ASK], "LEAVE"};
     for (int i = 0; i < MENU_ITEMS; ++i)
     {
         /* 10 pixels a line, so the chosen line's bar keeps two clear rows from the lines next to it */
-        const int y = 14 + i * 10;
+        const int y = 4 + i * 10;
         if (i == g->menu_sel)
         {
             fill(g, 4, y - 1, 120, 9, C_WHITE);

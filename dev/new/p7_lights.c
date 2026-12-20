@@ -141,6 +141,19 @@ static void grow_lights(sm_game_t *g, uint32_t in)
 static void lights(sm_game_t *g)
 {
     sm_zero(g->leds, sizeof(g->leds));
+    if (sm_light_level(g) == 0U)
+    {
+        return;   /* off, or not asked yet: dark */
+    }
+    if ((g->screen == SC_MENU) && (g->menu_sel == MENU_LIGHTS))
+    {
+        /* choosing how bright: a steady light to judge it by */
+        for (int i = 0; i < SM_LEDS; ++i)
+        {
+            led(g, i, 0, 160, 255);
+        }
+        return;
+    }
     const uint32_t fx_in = g->now - g->led_fx_ms;
     int r, gr, b;
     /* one-off patterns first */
@@ -375,18 +388,12 @@ static void lights(sm_game_t *g)
             }
             else if (g->enc_phase == PH_MASH)
             {
-                /* its rarity's colour, brighter as the catch bar fills, blinking near the end;
-                   red flashes when you move */
-                const bool shaky = mash_shaky(g);
+                /* its rarity's colour, brighter as the catch bar fills, blinking near the end */
                 const float m = sm_clampf(g->enc_meter / 100.0f, 0.0f, 1.0f);
                 const bool blink = (m > 0.8f) && (((g->now / 100U) & 1U) == 0U);
                 for (int i = 0; i < SM_LEDS; ++i)
                 {
-                    if (shaky)
-                    {
-                        if (((g->now / 80U) & 1U) == 0U) led(g, i, 255, 0, 0);
-                    }
-                    else if (blink)
+                    if (blink)
                     {
                         led(g, i, 255, 255, 255);
                     }

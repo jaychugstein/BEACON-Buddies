@@ -102,7 +102,7 @@
           expect((i->level & 63U) == 33U && i->look == 9U && strcmp(i->nick, "BOB") == 0 && stage_of(i) == 3U && i->value == 33U && i->pts[0] == SM_PTS_UNKNOWN, "the best printer, its friend's name, mega");
           expect(stage_of(rt) == 2U && o.grow_at == 0U, "a big router"); expect(f->no != 0U && f->level == 15U, "a kind whose page had gone still has its slot"); expect(o.slots[SM_NETTLE].no == 0U && o.total == 21U && o.places[2].caught == 3U && o.seen_help == 0U, "nothing extra, places kept, the new help shows once"); }
         /* a 0.7.1 save: same length, steps where the spare bytes are now */
-        { static sm_save_t v5, o; v5 = keep; memset(v5.slots, 0, sizeof v5.slots); v5.version = 5U; v5.total = 40U; v5.grow_at = 4242U; v5.pad_b = 3U; const uint32_t st[3] = {4999U, 5000U, 16000U};
+        { static sm_save_t v5, o; v5 = keep; memset(v5.slots, 0, sizeof v5.slots); v5.version = 5U; v5.total = 40U; v5.grow_at = 4242U; v5.lights = 3U; const uint32_t st[3] = {4999U, 5000U, 16000U};
           for (int k = 0; k < 3; ++k) { sm_beast_t *b = &v5.slots[k]; b->type = (uint8_t)k; b->no = 7U; b->value = 22U; b->level = (uint8_t)(0x80U | 35U); b->pts[0] = 4U; strcpy(b->nick, "SAM"); ((uint8_t *)b)[20] = 99U; memcpy((uint8_t *)b + 24, &st[k], 4U); }
           sm_save_seal(&v5); expect(sizeof v5 == 5592U, "the 0.7.1 save's size"); expect(sm_save_load(&v5, sizeof v5, &o) && o.version == SM_VERSION && o.grow_at == 0U && o.total == 40U, "a 0.7.1 save loads");
           for (int k = 0; k < 3; ++k) { const sm_beast_t *b = &o.slots[k]; expect(b->grown == (uint8_t)k && b->value == 22U && b->level == (0x80U | 22U) && b->pts[0] == 4U && strcmp(b->nick, "SAM") == 0 && beast_radio(b) == SM_RADIO_BLE, "sizes, values, names and radios carry over"); }

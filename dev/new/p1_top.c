@@ -48,16 +48,16 @@
 #define SM_HAND_MAX (5.5f)         /* ...and shaking on purpose while you hunt can't loosen it past this */
 #define SM_HAND_CALM (9.0f)        /* a second that moves more than this isn't somebody just holding it */
 #define SM_JOLT (40.0f)
-#define SM_MASH_TIMES (3.4f)       /* while you mash: this many times your usual, between the presses */
-#define SM_MASH_LEAST (12.0f)
 #define SM_SETTLE_MS (700U)        /* the press that started it doesn't count as moving */
 #define SM_REVEAL_MS (1600U)       /* "A WILD ...!" */
+/* the lights: not asked yet, off (which also stops the screen flashing), or how bright */
+enum { LT_ASK = 0, LT_OFF, LT_LOW, LT_MEDIUM, LT_HIGH, LT_KINDS };
 /* every so many catches, one of your buddies (any that isn't mega yet) grows by surprise */
 #define SM_GROW_MIN (8U)
 #define SM_GROW_MAX (12U)
 #define SM_GROW_QUIET_MS (8000U)   /* it waits for this long a quiet moment on the radar */
 
-enum { SC_TITLE = 0, SC_HELP, SC_RADAR, SC_MENU, SC_ENCOUNTER, SC_CAUGHT, SC_EVOLVE, SC_FLED, SC_INDEX, SC_NAME, SC_LEARN, SC_DONE, SC_SWAP, SC_SURE };
+enum { SC_TITLE = 0, SC_HELP, SC_RADAR, SC_MENU, SC_ENCOUNTER, SC_CAUGHT, SC_EVOLVE, SC_FLED, SC_INDEX, SC_NAME, SC_LEARN, SC_DONE, SC_SWAP, SC_SURE, SC_ASK };
 enum { PH_SENSE = 0, PH_ANALYZE, PH_INTRO, PH_MASH };
 enum { FX_NONE = 0, FX_NEARBY, FX_NEWKIND, FX_RARE, FX_CAUGHT, FX_FLED, FX_EVOLVE, FX_LOCKED, FX_REVEAL, FX_DONE, FX_MILE };
 

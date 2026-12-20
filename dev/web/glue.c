@@ -29,7 +29,14 @@ void w_tick(unsigned now) { sm_tick(&G, now); }
 void w_set_radio(int r) { G.radio_now = (uint8_t)r; }
 void w_set_imu(int ok) { G.imu_ok = ok != 0; }
 unsigned char *w_fb(void) { return G.fb; }
-unsigned char *w_leds(void) { return &G.leds[0][0]; }
+static unsigned char Lb[27];
+unsigned char *w_leds(void)   /* shown as bright as LIGHTS in the menu says */
+{
+    const unsigned lv = sm_light_level(&G);
+    const unsigned k = (lv == 0U) ? 0U : ((lv < 40U) ? 110U : ((lv < 100U) ? 190U : 255U));
+    for (int i = 0; i < 27; ++i) { Lb[i] = (unsigned char)(((&G.leds[0][0])[i] * k) / 255U); }
+    return Lb;
+}
 sm_tone_t *w_tones(void) { return G.tones; }
 int w_tone_count(void) { int n = G.tone_count; G.tone_count = 0; return n; }
 int w_tone_cut(void) { int c = G.tone_cut; G.tone_cut = 0; return c; }

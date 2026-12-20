@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.6 (December 20, 2026)
+
+Both of these came from a player. Thank you!
+
+- LIGHTS in the menu: HIGH, MEDIUM, LOW or OFF. OFF also stops the screen flashing
+- The game asks about flashing the first time you open it, before anything has flashed
+- No more holding still while you mash A. Only the scan needs you still, so shake it all you like
+
 ## 0.9.5 (December 18, 2026)
 
 - Sound works on the POOM. The game never switched the speaker on, so it was silent unless another app already had

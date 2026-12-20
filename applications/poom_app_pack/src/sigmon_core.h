@@ -123,7 +123,7 @@ typedef struct
     sm_place_t places[SM_PLACES];
     uint32_t ids[SM_SAVE_IDS];          /* hashed ids already caught */
     uint32_t grow_at;                   /* one of your buddies grows once the total catches reach this, 0 = not set yet */
-    uint8_t pad_b;
+    uint8_t lights;                     /* 0 = not asked yet, 1 = off, 2 = low, 3 = medium, 4 = high (0.9.6) */
     uint8_t cheered;                    /* 1 once the every-kind-caught ending has played (0.5.0) */
     uint8_t hand;                       /* how still you usually hold it, times 10, 0 = not known yet (0.9.0) */
     uint8_t pad3;
@@ -185,8 +185,6 @@ typedef struct
     float hand_sum;                       /* learning how still you usually hold it: this second's readings */
     uint16_t hand_n;
     uint32_t hand_ms;
-    float lately[8];                      /* the last few readings, for mashing */
-    uint8_t lately_at;
     int menu_sel, idx_pos, help_page;
     uint8_t title_step;     /* how far the title's pop-up intro has got */
     /* learning about one beast */
@@ -276,7 +274,8 @@ typedef struct
 #define SM_STEADY_LOST (25U)              /* this many missed in a row (a second): the chip has stopped answering */
 float sm_steady(sm_steady_t *s, const float acc_mg[3], const float gyro_dps[3]);
 float sm_steady_missed(sm_steady_t *s);   /* no reading this time: what to use instead */
-bool sm_on_title(const sm_game_t *g);                       /* showing the title screen */
+uint8_t sm_light_level(const sm_game_t *g);                 /* how bright the lights should be, 0 to 255 */
+bool sm_on_title(const sm_game_t *g);                       /* showing the title screen, or the question before it */
 void sm_tick(sm_game_t *g, uint32_t now_ms);                /* about 20 times a second: think and draw */
 void sm_save_seal(sm_save_t *s);                            /* sets the check value before writing */
 bool sm_save_valid(const sm_save_t *s);

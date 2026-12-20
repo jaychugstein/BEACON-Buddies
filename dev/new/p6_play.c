@@ -165,7 +165,7 @@ static void draw_encounter(sm_game_t *g)
     const uint32_t in = g->now - g->enc_phase_ms;
     const uint8_t t = g->enc_type;
     const bool known = g->save.count[t] > 0U;
-    const bool blink = ((g->now / 150U) & 1U) == 0U;
+    const bool blink = no_flash(g) || (((g->now / 150U) & 1U) == 0U);
     char b[28];
     const int cx = 28, cy = 32;   /* the middle of the left side */
     if (g->enc_phase == PH_SENSE)
@@ -228,7 +228,7 @@ static void draw_encounter(sm_game_t *g)
     if (g->enc_phase == PH_INTRO)
     {
         /* it comes into view from the top down, after two flashes */
-        if ((in < 150U) || ((in > 300U) && (in < 400U)))
+        if (!no_flash(g) && ((in < 150U) || ((in > 300U) && (in < 400U))))
         {
             fill(g, 2, 2, 124, 60, C_WHITE);   /* a flash: nothing else shows through it */
             return;
@@ -251,28 +251,17 @@ static void draw_encounter(sm_game_t *g)
     }
     /* PH_MASH: it squirms more the fuller the bar */
     const int amp = 1 + (int)(g->enc_meter / 40.0f);
-    const int wob = (((g->now / 90U) & 1U) == 0U) ? amp : -amp;
+    const int wob = (((g->now / (no_flash(g) ? 400U : 90U)) & 1U) == 0U) ? amp : -amp;
     creature(g, t, g->enc_look, cx - 16 + wob, cy - 16, 1U, true);
     apart_begin(g);   /* the rings break round the beast instead of touching it */
     circle(g, cx, cy, 21, C_WHITE, false);
     circle(g, cx, cy, 23, C_WHITE, true);
     apart_end();
-    const bool shaky = mash_shaky(g);
-    if (shaky || (g->enc_spook > 0.25f))
+    (void)text(g, 62, 5, "MASH A!", F_BIG, C_WHITE);
+    title_a_button(g, 114, 12);   /* the A button, with a ring pulsing round it */
+    if (no_flash(g) || (((g->now / 160U) & 1U) == 0U))
     {
-        if (blink)
-        {
-            (void)text(g, 62, 5, "KEEP STILL!", F_SMALL, C_WHITE);
-        }
-    }
-    else
-    {
-        (void)text(g, 62, 5, "MASH A!", F_BIG, C_WHITE);
-        title_a_button(g, 114, 12);   /* the A button, with a ring pulsing round it */
-        if (((g->now / 160U) & 1U) == 0U)
-        {
-            circle(g, 114, 12, 7, C_WHITE, true);
-        }
+        circle(g, 114, 12, 7, C_WHITE, true);
     }
     (void)text(g, 62, 16, "REEL IT IN", F_SMALL, C_WHITE);
     draw_bar(g, 62, 23, 60, g->enc_meter / 100.0f);
@@ -282,8 +271,9 @@ static void draw_encounter(sm_game_t *g)
     draw_bar(g, 92, 32, 30, left);
     if (g->imu_ok)
     {
-        (void)text(g, 62, 41, "SCARED", F_SMALL, C_WHITE);
-        draw_bar(g, 92, 41, 30, g->enc_spook);
+        /* the holding still is over */
+        (void)text(g, 62, 41, "MOVE ALL", F_SMALL, C_WHITE);
+        (void)text(g, 62, 47, "YOU LIKE!", F_SMALL, C_WHITE);
     }
     (void)text(g, 62, 56, "B RUN", F_SMALL, C_WHITE);
 }
@@ -508,13 +498,13 @@ static void draw_evolve(sm_game_t *g)
     if (in < 3000U)
     {
         /* it flickers between its old and new self, faster and faster */
-        const uint32_t period = 400U - (in * 120U) / 1000U;
+        const uint32_t period = no_flash(g) ? 750U : (400U - (in * 120U) / 1000U);
         const bool newer = ((in / ((period > 40U) ? period : 40U)) & 1U) != 0U;
         creature(g, t, bst->look, 48, 20, newer ? g->enc_stage_after : g->enc_stage_before, true);
         int n = sm_cat(b, 28, 0, beast_name(bst));
         (void)sm_cat(b, 28, n, " IS GROWING!");
         text_c(g, 64, 5, b, F_SMALL, C_WHITE);
-        if (in > 2600U)
+        if ((in > 2600U) && !no_flash(g))
         {
             fill(g, 2, 2, 124, 60, C_WHITE);
         }

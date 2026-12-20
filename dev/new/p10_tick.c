@@ -1,7 +1,7 @@
 
 bool sm_on_title(const sm_game_t *g)
 {
-    return g->screen == SC_TITLE;
+    return (g->screen == SC_TITLE) || (g->screen == SC_ASK);
 }
 
 void sm_tick(sm_game_t *g, uint32_t now_ms)
@@ -198,6 +198,7 @@ void sm_tick(sm_game_t *g, uint32_t now_ms)
         case SC_DONE: draw_done(g); break;
         case SC_SWAP: draw_swap(g); break;
         case SC_SURE: draw_sure(g); break;
+        case SC_ASK: draw_ask(g); break;
         default: break;
     }
     /* keep a clear gap inside the frame, then draw the frame */

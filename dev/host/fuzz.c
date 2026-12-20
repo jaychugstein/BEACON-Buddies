@@ -6,6 +6,9 @@
 #include <stdlib.h>
 #include <math.h>
 #include "../src/sigmon_core.c"
+/* most tests start past the question about flashing, with the lights on */
+static void past_ask(sm_game_t *g, const sm_save_t *s, uint32_t seed, uint32_t now) { sm_init(g, s, seed, now); if (g->screen == SC_ASK) { g->save.lights = LT_MEDIUM; g->screen = SC_TITLE; } }
+#define sm_init past_ask
 static sm_game_t G;
 static uint32_t R = 12345;
 static uint32_t frnd(void) { R ^= R << 13; R ^= R >> 17; R ^= R << 5; return R; }
@@ -23,7 +26,7 @@ static void check(int run, long step)
         if (gap && pix(x, y)) { fail("gap pixel", run, step); return; }
     }
     if (G.target != -1 && (G.target < 0 || G.target >= SM_SPOTS || !G.spot[G.target].used)) fail("bad target", run, step);
-    if (G.screen < SC_TITLE || G.screen > SC_SURE) fail("bad screen", run, step);
+    if (G.screen < SC_TITLE || G.screen > SC_ASK) fail("bad screen", run, step);
     if (G.menu_sel < 0 || G.menu_sel >= MENU_ITEMS) fail("menu_sel", run, step);
     if (G.help_page < 0 || G.help_page >= HELP_PAGES) fail("help_page", run, step);
     if (G.learn_page < 0 || G.learn_page >= LEARN_PAGES) fail("learn_page", run, step);
@@ -38,7 +41,8 @@ static void check(int run, long step)
         if (b->type >= SM_TYPES || b->grown > 2 || b->value < 1 || b->value > 50) { fail("bad beast", run, step); break; }
         if (b->nick[SM_NICK] != 0) { fail("nick not ended", run, step); break; }
     }
-    for (int i = 0; i < SM_LEDS; ++i) (void)G.leds[i];
+    if (G.save.lights >= LT_KINDS) fail("lights", run, step);
+    if (G.save.lights <= LT_OFF) for (int i = 0; i < SM_LEDS; ++i) if (G.leds[i][0] | G.leds[i][1] | G.leds[i][2]) { fail("a light is on with LIGHTS OFF", run, step); break; }
 }
 int main(int argc, char **argv)
 {
@@ -51,7 +55,7 @@ int main(int argc, char **argv)
         uint32_t T = (run % 4 == 0) ? 0xFFFF0000u + (frnd() & 0xFFFF) : (frnd() & 0xFFFFFF);  /* some runs cross the clock wrapping */
         sm_init(&G, have ? &save : NULL, frnd(), T);
         int imu = frnd() % 5 != 0; G.imu_ok = imu;
-        if (frnd() % 3 == 0) G.save.sound = 0;
+        if (frnd() % 3 == 0) G.save.sound = 0; G.save.lights = frnd() % LT_KINDS; if (G.save.lights == LT_ASK) G.screen = SC_ASK;
         const int nsig = 1 + frnd() % 30;
         uint32_t ids[30]; int types[30], radios[30], rssi[30];
         for (int k = 0; k < nsig; ++k) { ids[k] = frnd() | 1u; types[k] = frnd() % SM_TYPES; radios[k] = frnd() % 3; rssi[k] = -95 + (int)(frnd() % 70); }

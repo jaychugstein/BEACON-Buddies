@@ -7,6 +7,9 @@
 #include <string.h>
 #include <math.h>
 #include "../src/sigmon_core.c"
+/* most tests start past the question about flashing, with the lights on */
+static void past_ask(sm_game_t *g, const sm_save_t *s, uint32_t seed, uint32_t now) { sm_init(g, s, seed, now); if (g->screen == SC_ASK) { g->save.lights = LT_MEDIUM; g->screen = SC_TITLE; } }
+#define sm_init past_ask
 static float gs(void){ float u=(rand()+1.f)/(RAND_MAX+2.f),v=(rand()+1.f)/(RAND_MAX+2.f); return sqrtf(-2*logf(u))*cosf(6.28318f*v);}
 static sm_game_t G; static sm_steady_t S; static uint32_t T=1000; static int fails=0; static float lag[3],sway[3],tw; static float ph;
 typedef struct { const char *n; float noise_g, noise_a, sway, tremor, twitch; float walk; } hand_t;

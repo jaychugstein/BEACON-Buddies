@@ -50,7 +50,6 @@
 #define SM_NVS_KEY "save"
 #define SM_NVS_BACKUP "backup"          /* the save as it was when the game was last opened */
 #define SM_NVS_BROKEN "broken"          /* a save that couldn't be read, kept in case it can be rescued */
-#define SM_LED_LEVEL (64U)              /* of 255: bright enough outdoors, kind to the battery */
 #define SM_SAVE_GAP_MS (4000U)          /* write the save at most this often */
 
 /* how long each radio listens in turn, and how long a look round lasts while closing in */
@@ -240,6 +239,7 @@ static void sound_push_(sm_game_t *g)
 /* ------------------------------------------------------------------ */
 
 static uint8_t s_led_last[SM_LEDS][3];
+static uint8_t s_led_level;   /* LIGHTS in the menu: off, low, medium or high */
 static bool s_led_first = true;
 
 static void leds_begin_(void)
@@ -264,7 +264,9 @@ static void leds_end_(void)
         ws2812_deinit(&s_strip);
         s_strip_ok = false;
     }
+#ifndef APP_NO_BLINK   /* by itself in the GAME SLOT, starting these would blink a light twice */
     poom_led_rainbow_init();
+#endif
     if (s_rainbow_was_running)
     {
         (void)poom_led_rainbow_start();
@@ -277,16 +279,18 @@ static void leds_push_(const sm_game_t *g)
     {
         return;
     }
-    if (!s_led_first && (memcmp(s_led_last, g->leds, sizeof(s_led_last)) == 0))
+    const uint32_t level = sm_light_level(g);
+    if (!s_led_first && (level == s_led_level) && (memcmp(s_led_last, g->leds, sizeof(s_led_last)) == 0))
     {
         return;
     }
     s_led_first = false;
+    s_led_level = (uint8_t)level;
     (void)memcpy(s_led_last, g->leds, sizeof(s_led_last));
     for (int i = 0; (i < SM_LEDS) && (i < PIN_NUM_LEDS); ++i)
     {
-        ws2812_set_pixel(&s_strip, i, (uint8_t)((g->leds[i][0] * SM_LED_LEVEL) / 255U),
-                         (uint8_t)((g->leds[i][1] * SM_LED_LEVEL) / 255U), (uint8_t)((g->leds[i][2] * SM_LED_LEVEL) / 255U), 0);
+        ws2812_set_pixel(&s_strip, i, (uint8_t)((g->leds[i][0] * level) / 255U),
+                         (uint8_t)((g->leds[i][1] * level) / 255U), (uint8_t)((g->leds[i][2] * level) / 255U), 0);
     }
     (void)ws2812_show(&s_strip);
 }

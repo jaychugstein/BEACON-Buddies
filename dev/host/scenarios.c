@@ -12,6 +12,9 @@ struct sm_game_s;
 static void sm_border_check_(const void *gp);
 #define sm_border_check(g) sm_border_check_((const void *)(g))
 #include "../src/sigmon_core.c"
+/* most tests start past the question about flashing, with the lights on */
+static void past_ask(sm_game_t *g, const sm_save_t *s, uint32_t seed, uint32_t now) { sm_init(g, s, seed, now); if (g->screen == SC_ASK) { g->save.lights = LT_MEDIUM; g->screen = SC_TITLE; } }
+#define sm_init past_ask
 static int pix(const sm_game_t *g, int x, int y);
 static void sm_border_check_(const void *gp)
 {

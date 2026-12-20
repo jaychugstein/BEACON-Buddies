@@ -48,16 +48,16 @@
 #define SM_HAND_MAX (5.5f)         /* ...and shaking on purpose while you hunt can't loosen it past this */
 #define SM_HAND_CALM (9.0f)        /* a second that moves more than this isn't somebody just holding it */
 #define SM_JOLT (40.0f)
-#define SM_MASH_TIMES (3.4f)       /* while you mash: this many times your usual, between the presses */
-#define SM_MASH_LEAST (12.0f)
 #define SM_SETTLE_MS (700U)        /* the press that started it doesn't count as moving */
 #define SM_REVEAL_MS (1600U)       /* "A WILD ...!" */
+/* the lights: not asked yet, off (which also stops the screen flashing), or how bright */
+enum { LT_ASK = 0, LT_OFF, LT_LOW, LT_MEDIUM, LT_HIGH, LT_KINDS };
 /* every so many catches, one of your buddies (any that isn't mega yet) grows by surprise */
 #define SM_GROW_MIN (8U)
 #define SM_GROW_MAX (12U)
 #define SM_GROW_QUIET_MS (8000U)   /* it waits for this long a quiet moment on the radar */
 
-enum { SC_TITLE = 0, SC_HELP, SC_RADAR, SC_MENU, SC_ENCOUNTER, SC_CAUGHT, SC_EVOLVE, SC_FLED, SC_INDEX, SC_NAME, SC_LEARN, SC_DONE, SC_SWAP, SC_SURE };
+enum { SC_TITLE = 0, SC_HELP, SC_RADAR, SC_MENU, SC_ENCOUNTER, SC_CAUGHT, SC_EVOLVE, SC_FLED, SC_INDEX, SC_NAME, SC_LEARN, SC_DONE, SC_SWAP, SC_SURE, SC_ASK };
 enum { PH_SENSE = 0, PH_ANALYZE, PH_INTRO, PH_MASH };
 enum { FX_NONE = 0, FX_NEARBY, FX_NEWKIND, FX_RARE, FX_CAUGHT, FX_FLED, FX_EVOLVE, FX_LOCKED, FX_REVEAL, FX_DONE, FX_MILE };
 
@@ -1489,7 +1489,7 @@ static bool from_v5(sm_save_t *s)
         b->level = (uint8_t)((b->level & (uint8_t)~SM_LEVEL_BITS) | (b->value & SM_LEVEL_BITS));
     }
     s->grow_at = 0U;
-    s->pad_b = 0U;
+    s->lights = LT_ASK;
     s->version = SM_VERSION;
     sm_save_seal(s);
     return sm_save_valid(s);
@@ -1931,37 +1931,11 @@ static float calm_line(const sm_game_t *g, uint8_t rar)
     return hand_of(g) * s_calm_times[(rar < SM_RARITIES) ? rar : 0U];
 }
 
-/* While you mash, each press knocks the POOM a little. That isn't moving: between presses it goes
-   quiet again. So this is the average of the quieter half of the last third of a second, which stays
-   low for tapping and high for walking or waving it about. */
-static float mash_move(const sm_game_t *g)
-{
-    float v[8];
-    for (int i = 0; i < 8; ++i)
-    {
-        int k = i;
-        for (; (k > 0) && (v[k - 1] > g->lately[i]); --k)
-        {
-            v[k] = v[k - 1];
-        }
-        v[k] = g->lately[i];
-    }
-    return (v[0] + v[1] + v[2] + v[3]) / 4.0f;
-}
-
-static bool mash_shaky(const sm_game_t *g)
-{
-    const float line = hand_of(g) * SM_MASH_TIMES;
-    return g->imu_ok && (mash_move(g) > ((line > SM_MASH_LEAST) ? line : SM_MASH_LEAST));
-}
-
 void sm_motion(sm_game_t *g, float shake)
 {
     g->shake_raw = shake;
     /* rises fast, settles over about a quarter second */
     g->shake = (shake > g->shake) ? (g->shake * 0.3f + shake * 0.7f) : (g->shake * 0.7f + shake * 0.3f);
-    g->lately[g->lately_at & 7U] = shake;
-    g->lately_at = (uint8_t)((g->lately_at + 1U) & 7U);
     /* learning your hand, a second at a time. Never during a catch: that's the test. A stiller second
        counts for more than a shakier one, so it settles on you at your steadiest. */
     if (!g->imu_ok || (g->screen == SC_ENCOUNTER))
@@ -2230,6 +2204,18 @@ static void go(sm_game_t *g, uint8_t sc)
     g->screen = sc;
     g->screen_ms = g->now;
     g->title_step = 0U;
+}
+
+/* LIGHTS: OFF means nothing flashes, on the screen either */
+static bool no_flash(const sm_game_t *g)
+{
+    return (g->save.lights == LT_OFF) || (g->save.lights == LT_ASK);
+}
+
+uint8_t sm_light_level(const sm_game_t *g)
+{
+    static const uint8_t level[LT_KINDS] = {0U, 0U, 16U, 64U, 112U};
+    return level[(g->save.lights < LT_KINDS) ? g->save.lights : LT_ASK];
 }
 
 static void flash_msg(sm_game_t *g, const char *m, uint32_t ms)
@@ -2999,9 +2985,9 @@ static const char *const s_help_title[HELP_PAGES] = {
 static const char *const s_help[HELP_PAGES] = {
     "GADGETS ALL AROUND YOU SEND OUT SIGNALS, AND SOME HAVE A BUDDY HIDING INSIDE OF THEM. THERE ARE 111 BUDDIES TO FIND.",
     "WAIT FOR A BUDDY TO POP UP! THE RADAR SHOWS HOW CLOSE IT IS, NOT WHICH WAY. WARMER & COLDER TELL YOU IF YOU'RE ON TRACK.",
-    "WHEN IT SAYS CATCH IT, PRESS A. HOLD STILL WHILE IT SCANS OR IT GETS SCARED AND RUNS. THEN MASH A AND KEEP STEADY WHILE YOU REEL IT IN.",
+    "WHEN IT SAYS CATCH IT, PRESS A. HOLD STILL WHILE IT SCANS OR IT GETS SCARED AND RUNS. THEN MASH A! MOVE ALL YOU LIKE.",
     "HOLD IT LIKE YOU WILL FOR A CATCH. KEEP THE BAR LOW!",
-    "BLUE TO RED: YOU'RE GETTING CLOSER. WHITE FLASH: PRESS A. AMBER BLINK: IT'S ABOUT TO LEAVE. RED FLICKER: YOU'RE SCARING IT.",
+    "BLUE TO RED: CLOSER. WHITE FLASH: PRESS A. AMBER BLINK: LEAVING SOON. RED: IT'S SCARED. THE MENU CAN DIM THEM OR STOP ALL FLASHING.",
     "A BUDDY'S LIGHTS SHOW HOW RARE IT IS. GREEN: COMMON. BLUE: UNCOMMON. PURPLE: RARE. ORANGE: EPIC. GOLD: LEGEND.",
     "GET CLOSE, STAY STILL AND MASH FAST FOR MORE VALUE. RARE ONES GET EXTRA. 50 IS THE MOST. ON A TABLE, STEADY ONLY EARNS HALF.",
     "YOU KEEP ONE OF EACH KIND. CATCH ANOTHER AND YOU SEE BOTH, THEN KEEP YOURS OR SWAP. SWAP AND THE OLD ONE IS GONE.",
@@ -3164,7 +3150,7 @@ static void draw_radar(sm_game_t *g)
         if (restless(g))
         {
             /* it won't wait much longer; in its last few seconds the word flashes */
-            if ((patience_left(g) >= 5000U) || (((g->now / 250U) & 1U) == 0U))
+            if (no_flash(g) || (patience_left(g) >= 5000U) || (((g->now / 250U) & 1U) == 0U))
             {
                 (void)text(g, px0, 16, "HURRY!", F_BIG, C_WHITE);
             }
@@ -3212,7 +3198,7 @@ static void draw_radar(sm_game_t *g)
         {
             word = "COLD";
         }
-        if (!ready || (((g->now / 250U) & 1U) == 0U))
+        if (!ready || no_flash(g) || (((g->now / 250U) & 1U) == 0U))
         {
             (void)text(g, px0, 46, word, F_SMALL, C_WHITE);
         }
@@ -3238,7 +3224,7 @@ static void draw_radar(sm_game_t *g)
     {
         static const char *const words[3] = {"A BUDDY IS NEARBY!", "A NEW KIND IS NEARBY!", "A RARE ONE IS NEARBY!"};
         /* the note flashes between white-on-black and black-on-white */
-        const bool inv = ((((g->now - (g->banner_until - SM_BANNER_MS)) / 300U) & 1U) == 0U) || (g->banner_kind == 0U);
+        const bool inv = no_flash(g) || ((((g->now - (g->banner_until - SM_BANNER_MS)) / 300U) & 1U) == 0U) || (g->banner_kind == 0U);
         fill(g, 3, 3, 122, 9, inv ? C_WHITE : C_BLACK);
         if (!inv)
         {
@@ -3248,22 +3234,33 @@ static void draw_radar(sm_game_t *g)
     }
 }
 
+/* ---- the first thing anyone sees: nothing has flashed yet ---- */
+
+static void draw_ask(sm_game_t *g)
+{
+    text_c(g, 64, 5, "FLASHING LIGHTS", F_BIG, C_WHITE);
+    hline(g, 4, 15, 120, C_WHITE);
+    text_c(g, 64, 20, "THE LIGHTS AND SCREEN FLASH.", F_SMALL, C_WHITE);
+    text_c(g, 64, 28, "TURN THE FLASHING OFF?", F_SMALL, C_WHITE);
+    text_c(g, 64, 40, "IT'S ALSO IN THE MENU.", F_SMALL, C_WHITE);
+    (void)text(g, 5, 56, "A KEEP IT ON", F_SMALL, C_WHITE);
+    (void)text(g, 122 - text_w("B TURN IT OFF", F_SMALL), 56, "B TURN IT OFF", F_SMALL, C_WHITE);
+}
+
 /* ---- the pause menu ---- */
 
-#define MENU_ITEMS (5)
+#define MENU_ITEMS (6)
+#define MENU_LIGHTS (4)
 
 static void draw_menu(sm_game_t *g)
 {
-    (void)text(g, 5, 4, "MENU", F_SMALL, C_WHITE);
-    char b[24];
-    found_text(g, b, 24);
-    (void)text(g, 122 - text_w(b, F_SMALL), 4, b, F_SMALL, C_WHITE);
-    hline(g, 4, 11, 120, C_WHITE);
-    const char *items[MENU_ITEMS] = {"BACK TO RADAR", "MY BUDDIES", "HOW TO PLAY", g->save.sound ? "SOUND: ON" : "SOUND: OFF", "LEAVE"};
+    static const char *const lit[LT_KINDS] = {"LIGHTS: OFF", "LIGHTS: OFF", "LIGHTS: LOW", "LIGHTS: MEDIUM", "LIGHTS: HIGH"};
+    const char *items[MENU_ITEMS] = {"BACK TO RADAR", "MY BUDDIES", "HOW TO PLAY", g->save.sound ? "SOUND: ON" : "SOUND: OFF",
+                                     lit[(g->save.lights < LT_KINDS) ? g->save.lights : LT_ASK], "LEAVE"};
     for (int i = 0; i < MENU_ITEMS; ++i)
     {
         /* 10 pixels a line, so the chosen line's bar keeps two clear rows from the lines next to it */
-        const int y = 14 + i * 10;
+        const int y = 4 + i * 10;
         if (i == g->menu_sel)
         {
             fill(g, 4, y - 1, 120, 9, C_WHITE);
@@ -3834,7 +3831,7 @@ static void draw_encounter(sm_game_t *g)
     const uint32_t in = g->now - g->enc_phase_ms;
     const uint8_t t = g->enc_type;
     const bool known = g->save.count[t] > 0U;
-    const bool blink = ((g->now / 150U) & 1U) == 0U;
+    const bool blink = no_flash(g) || (((g->now / 150U) & 1U) == 0U);
     char b[28];
     const int cx = 28, cy = 32;   /* the middle of the left side */
     if (g->enc_phase == PH_SENSE)
@@ -3897,7 +3894,7 @@ static void draw_encounter(sm_game_t *g)
     if (g->enc_phase == PH_INTRO)
     {
         /* it comes into view from the top down, after two flashes */
-        if ((in < 150U) || ((in > 300U) && (in < 400U)))
+        if (!no_flash(g) && ((in < 150U) || ((in > 300U) && (in < 400U))))
         {
             fill(g, 2, 2, 124, 60, C_WHITE);   /* a flash: nothing else shows through it */
             return;
@@ -3920,28 +3917,17 @@ static void draw_encounter(sm_game_t *g)
     }
     /* PH_MASH: it squirms more the fuller the bar */
     const int amp = 1 + (int)(g->enc_meter / 40.0f);
-    const int wob = (((g->now / 90U) & 1U) == 0U) ? amp : -amp;
+    const int wob = (((g->now / (no_flash(g) ? 400U : 90U)) & 1U) == 0U) ? amp : -amp;
     creature(g, t, g->enc_look, cx - 16 + wob, cy - 16, 1U, true);
     apart_begin(g);   /* the rings break round the beast instead of touching it */
     circle(g, cx, cy, 21, C_WHITE, false);
     circle(g, cx, cy, 23, C_WHITE, true);
     apart_end();
-    const bool shaky = mash_shaky(g);
-    if (shaky || (g->enc_spook > 0.25f))
+    (void)text(g, 62, 5, "MASH A!", F_BIG, C_WHITE);
+    title_a_button(g, 114, 12);   /* the A button, with a ring pulsing round it */
+    if (no_flash(g) || (((g->now / 160U) & 1U) == 0U))
     {
-        if (blink)
-        {
-            (void)text(g, 62, 5, "KEEP STILL!", F_SMALL, C_WHITE);
-        }
-    }
-    else
-    {
-        (void)text(g, 62, 5, "MASH A!", F_BIG, C_WHITE);
-        title_a_button(g, 114, 12);   /* the A button, with a ring pulsing round it */
-        if (((g->now / 160U) & 1U) == 0U)
-        {
-            circle(g, 114, 12, 7, C_WHITE, true);
-        }
+        circle(g, 114, 12, 7, C_WHITE, true);
     }
     (void)text(g, 62, 16, "REEL IT IN", F_SMALL, C_WHITE);
     draw_bar(g, 62, 23, 60, g->enc_meter / 100.0f);
@@ -3951,8 +3937,9 @@ static void draw_encounter(sm_game_t *g)
     draw_bar(g, 92, 32, 30, left);
     if (g->imu_ok)
     {
-        (void)text(g, 62, 41, "SCARED", F_SMALL, C_WHITE);
-        draw_bar(g, 92, 41, 30, g->enc_spook);
+        /* the holding still is over */
+        (void)text(g, 62, 41, "MOVE ALL", F_SMALL, C_WHITE);
+        (void)text(g, 62, 47, "YOU LIKE!", F_SMALL, C_WHITE);
     }
     (void)text(g, 62, 56, "B RUN", F_SMALL, C_WHITE);
 }
@@ -4177,13 +4164,13 @@ static void draw_evolve(sm_game_t *g)
     if (in < 3000U)
     {
         /* it flickers between its old and new self, faster and faster */
-        const uint32_t period = 400U - (in * 120U) / 1000U;
+        const uint32_t period = no_flash(g) ? 750U : (400U - (in * 120U) / 1000U);
         const bool newer = ((in / ((period > 40U) ? period : 40U)) & 1U) != 0U;
         creature(g, t, bst->look, 48, 20, newer ? g->enc_stage_after : g->enc_stage_before, true);
         int n = sm_cat(b, 28, 0, beast_name(bst));
         (void)sm_cat(b, 28, n, " IS GROWING!");
         text_c(g, 64, 5, b, F_SMALL, C_WHITE);
-        if (in > 2600U)
+        if ((in > 2600U) && !no_flash(g))
         {
             fill(g, 2, 2, 124, 60, C_WHITE);
         }
@@ -4506,6 +4493,19 @@ static void grow_lights(sm_game_t *g, uint32_t in)
 static void lights(sm_game_t *g)
 {
     sm_zero(g->leds, sizeof(g->leds));
+    if (sm_light_level(g) == 0U)
+    {
+        return;   /* off, or not asked yet: dark */
+    }
+    if ((g->screen == SC_MENU) && (g->menu_sel == MENU_LIGHTS))
+    {
+        /* choosing how bright: a steady light to judge it by */
+        for (int i = 0; i < SM_LEDS; ++i)
+        {
+            led(g, i, 0, 160, 255);
+        }
+        return;
+    }
     const uint32_t fx_in = g->now - g->led_fx_ms;
     int r, gr, b;
     /* one-off patterns first */
@@ -4740,18 +4740,12 @@ static void lights(sm_game_t *g)
             }
             else if (g->enc_phase == PH_MASH)
             {
-                /* its rarity's colour, brighter as the catch bar fills, blinking near the end;
-                   red flashes when you move */
-                const bool shaky = mash_shaky(g);
+                /* its rarity's colour, brighter as the catch bar fills, blinking near the end */
                 const float m = sm_clampf(g->enc_meter / 100.0f, 0.0f, 1.0f);
                 const bool blink = (m > 0.8f) && (((g->now / 100U) & 1U) == 0U);
                 for (int i = 0; i < SM_LEDS; ++i)
                 {
-                    if (shaky)
-                    {
-                        if (((g->now / 80U) & 1U) == 0U) led(g, i, 255, 0, 0);
-                    }
-                    else if (blink)
+                    if (blink)
                     {
                         led(g, i, 255, 255, 255);
                     }
@@ -5014,10 +5008,6 @@ static void update_encounter(sm_game_t *g, float dt)
             g->enc_phase = PH_MASH;
             g->enc_phase_ms = g->now;
             g->enc_meter = 10.0f;
-            for (int k = 0; k < 8; ++k)
-            {
-                g->lately[k] = 0.0f;
-            }
             g->enc_spook = 0.0f;
             g->enc_warned = false;
             tune_start(g);
@@ -5027,32 +5017,12 @@ static void update_encounter(sm_game_t *g, float dt)
         }
         return;
     }
-    /* mash: any real movement drains the bar and makes it nervous; too nervous and it breaks free */
+    /* mash: only the presses count. The holding still is over, so shake it all you like */
     g->enc_meter -= s_drain[rar] * dt;
-    if (mash_shaky(g))
-    {
-        g->enc_meter -= 35.0f * dt;
-    }
-    const float mline = hand_of(g) * SM_MASH_TIMES;
-    spook_step(g, dt, mash_move(g), (mline > SM_MASH_LEAST) ? mline : SM_MASH_LEAST, 9.0f, s_skittish[rar]);
-    if ((g->enc_spook > 0.45f) && !g->enc_warned)
-    {
-        g->enc_warned = true;
-        snd_nervous(g);
-    }
-    else if (g->enc_spook < 0.2f)
-    {
-        g->enc_warned = false;
-    }
     g->enc_meter = sm_clampf(g->enc_meter, 0.0f, 120.0f);
     if (g->enc_meter >= 100.0f)
     {
         caught(g);
-    }
-    else if (g->enc_spook >= 1.0f)
-    {
-        g->enc_scared = true;
-        fled(g);
     }
     else if (in >= s_mash_ms[rar])
     {
@@ -5141,7 +5111,11 @@ void sm_init(sm_game_t *g, const sm_save_t *save, uint32_t seed, uint32_t now_ms
         const uint32_t until = now_ms + w * 1000U;
         g->next_ms = ((int32_t)(until - g->next_ms) > 0) ? until : g->next_ms;
     }
-    g->screen = SC_TITLE;
+    if (g->save.lights >= LT_KINDS)
+    {
+        g->save.lights = LT_ASK;
+    }
+    g->screen = (g->save.lights == LT_ASK) ? SC_ASK : SC_TITLE;   /* asked once, before anything flashes */
     g->target = -1;
     g->focus_radio = SM_RADIO_NONE;
     g->radio_now = SM_RADIO_NONE;
@@ -5175,6 +5149,15 @@ void sm_press(sm_game_t *g, uint8_t btn, uint32_t at_ms, bool held)
     }
     switch (g->screen)
     {
+        case SC_ASK:
+            /* a moment first, so the press that opened the game can't answer it */
+            if (((btn == SM_BTN_A) || (btn == SM_BTN_B)) && ((g->now - g->screen_ms) > 700U))
+            {
+                g->save.lights = (btn == SM_BTN_A) ? LT_MEDIUM : LT_OFF;
+                g->save_dirty = true;
+                go(g, SC_TITLE);
+            }
+            break;
         case SC_TITLE:
             if (btn == SM_BTN_A)
             {
@@ -5273,6 +5256,12 @@ void sm_press(sm_game_t *g, uint8_t btn, uint32_t at_ms, bool held)
                     case 2: g->help_page = 0; go(g, SC_HELP); break;
                     case 3:
                         g->save.sound = (uint8_t)(g->save.sound ? 0U : 1U);
+                        g->save_dirty = true;
+                        snd_click(g, 1600U);
+                        break;
+                    case MENU_LIGHTS:
+                        /* down a step each press, then round to the brightest */
+                        g->save.lights = (uint8_t)((g->save.lights <= LT_OFF) ? LT_HIGH : (g->save.lights - 1U));
                         g->save_dirty = true;
                         snd_click(g, 1600U);
                         break;
@@ -5544,7 +5533,7 @@ void sm_carry_in(sm_game_t *g, const sm_carry_t *c)
 
 bool sm_on_title(const sm_game_t *g)
 {
-    return g->screen == SC_TITLE;
+    return (g->screen == SC_TITLE) || (g->screen == SC_ASK);
 }
 
 void sm_tick(sm_game_t *g, uint32_t now_ms)
@@ -5741,6 +5730,7 @@ void sm_tick(sm_game_t *g, uint32_t now_ms)
         case SC_DONE: draw_done(g); break;
         case SC_SWAP: draw_swap(g); break;
         case SC_SURE: draw_sure(g); break;
+        case SC_ASK: draw_ask(g); break;
         default: break;
     }
     /* keep a clear gap inside the frame, then draw the frame */

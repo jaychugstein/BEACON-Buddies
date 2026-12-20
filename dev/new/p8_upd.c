@@ -208,10 +208,6 @@ static void update_encounter(sm_game_t *g, float dt)
             g->enc_phase = PH_MASH;
             g->enc_phase_ms = g->now;
             g->enc_meter = 10.0f;
-            for (int k = 0; k < 8; ++k)
-            {
-                g->lately[k] = 0.0f;
-            }
             g->enc_spook = 0.0f;
             g->enc_warned = false;
             tune_start(g);
@@ -221,32 +217,12 @@ static void update_encounter(sm_game_t *g, float dt)
         }
         return;
     }
-    /* mash: any real movement drains the bar and makes it nervous; too nervous and it breaks free */
+    /* mash: only the presses count. The holding still is over, so shake it all you like */
     g->enc_meter -= s_drain[rar] * dt;
-    if (mash_shaky(g))
-    {
-        g->enc_meter -= 35.0f * dt;
-    }
-    const float mline = hand_of(g) * SM_MASH_TIMES;
-    spook_step(g, dt, mash_move(g), (mline > SM_MASH_LEAST) ? mline : SM_MASH_LEAST, 9.0f, s_skittish[rar]);
-    if ((g->enc_spook > 0.45f) && !g->enc_warned)
-    {
-        g->enc_warned = true;
-        snd_nervous(g);
-    }
-    else if (g->enc_spook < 0.2f)
-    {
-        g->enc_warned = false;
-    }
     g->enc_meter = sm_clampf(g->enc_meter, 0.0f, 120.0f);
     if (g->enc_meter >= 100.0f)
     {
         caught(g);
-    }
-    else if (g->enc_spook >= 1.0f)
-    {
-        g->enc_scared = true;
-        fled(g);
     }
     else if (in >= s_mash_ms[rar])
     {
