@@ -133,8 +133,9 @@ typedef struct
 typedef struct
 {
     uint16_t freq;   /* 0 = rest */
-    uint16_t ms;
+    uint16_t ms;     /* with SM_BELL added, a soft bell that fades over this long */
 } sm_tone_t;
+#define SM_BELL (0x8000U)
 
 typedef struct
 {
@@ -276,7 +277,8 @@ float sm_steady(sm_steady_t *s, const float acc_mg[3], const float gyro_dps[3]);
 float sm_steady_missed(sm_steady_t *s);   /* no reading this time: what to use instead */
 uint8_t sm_light_level(const sm_game_t *g);                 /* how bright the lights should be, 0 to 255 */
 bool sm_on_title(const sm_game_t *g);                       /* showing the title screen, or the question before it */
-void sm_tick(sm_game_t *g, uint32_t now_ms);                /* about 20 times a second: think and draw */
+void sm_tick(sm_game_t *g, uint32_t now_ms);
+int sm_bell_fade(uint32_t t, uint32_t len);   /* a bell's loudness, 256 down to 0 */                /* about 20 times a second: think and draw */
 void sm_save_seal(sm_save_t *s);                            /* sets the check value before writing */
 bool sm_save_valid(const sm_save_t *s);
 /* reads a save as it was stored (this version or an older one) into out: false if it isn't one.

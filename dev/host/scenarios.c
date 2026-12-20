@@ -43,6 +43,12 @@ static void check_frame(const char *where)
     for (int x = 0; x < 128; ++x)
         for (int y = 0; y < 64; ++y)
         {
+            if (G.screen == SC_TITLE)   /* its moving border is two dots thick: the two inside that stay dark */
+            {
+                const int dx = x < 64 ? x : 127 - x, dy = y < 32 ? y : 63 - y, d = dx < dy ? dx : dy;
+                if ((d == 2 || d == 3) && !(dx < 4 && dy < 4) && pix(&G, x, y)) { printf("FAIL title drawn into its border's gap at %d,%d (%s)\n", x, y, where); fails++; return; }
+                continue;
+            }
             const bool edge = (x == 0) || (y == 0) || (x == 127) || (y == 63);
             const bool gap = !edge && ((x == 1) || (y == 1) || (x == 126) || (y == 62));
             if (edge && !pix(&G, x, y)) { printf("FAIL border off at %d,%d (%s)\n", x, y, where); fails++; return; }
@@ -89,6 +95,7 @@ static int same_colour(const uint8_t *a, const uint8_t *b)
 static void check_leds(void)
 {
     const uint32_t fx_in = G.now - G.led_fx_ms;
+    if (G.screen == SC_TITLE) return;   /* the title's lights follow the magnifying glass on purpose */
     if ((G.led_fx == FX_CAUGHT) || ((G.led_fx == FX_EVOLVE) && (G.screen == SC_EVOLVE)) || (G.led_fx == FX_DONE) || (G.led_fx == FX_MILE)) return;
     led_frames++;
     for (int i = 1; i < SM_LEDS; ++i)

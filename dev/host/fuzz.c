@@ -20,6 +20,12 @@ static void check(int run, long step)
     frames++;
     for (int x = 0; x < 128; ++x) for (int y = 0; y < 64; ++y)
     {
+        if (G.screen == SC_TITLE)   /* its moving border is two dots thick: the two inside that stay dark */
+        {
+            const int dx = x < 64 ? x : 127 - x, dy = y < 32 ? y : 63 - y, d = dx < dy ? dx : dy;
+            if ((d == 2 || d == 3) && !(dx < 4 && dy < 4) && pix(x, y)) { fail("title border gap", run, step); return; }
+            continue;
+        }
         const int edge = x == 0 || y == 0 || x == 127 || y == 63;
         const int gap = !edge && (x == 1 || y == 1 || x == 126 || y == 62);
         if (edge && !pix(x, y)) { fail("border off", run, step); return; }

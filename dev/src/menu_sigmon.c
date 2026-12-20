@@ -19,6 +19,7 @@
 #include "bsp_pong.h"
 #include "button_driver.h"
 #include "buzzer.h"
+#include "driver/ledc.h"
 #include "esp_err.h"
 #include "esp_gap_ble_api.h"
 #include "esp_heap_caps.h"
@@ -194,6 +195,20 @@ static bool button_next_(sm_btn_t *b)
 /* sound: the buzzer waits while a note plays, so notes play on their own task */
 /* ------------------------------------------------------------------ */
 
+/* a soft bell. The buzzer driver can't change a note once it has started, so this drives its channel directly */
+static void bell_(uint32_t hz, uint32_t ms)
+{
+    (void)ledc_set_freq(LEDC_LOW_SPEED_MODE, LEDC_TIMER_0, hz);
+    for (uint32_t at = 0U; (at < ms) && !s_sound_stop && (uxQueueMessagesWaiting(s_sound_q) == 0U); at += 10U)
+    {
+        (void)ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, (2540U * (uint32_t)sm_bell_fade(at, ms)) / 256U);
+        (void)ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
+        vTaskDelay(pdMS_TO_TICKS(10U));
+    }
+    (void)ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 0U);
+    (void)ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
+}
+
 static void sound_task_(void *arg)
 {
     (void)arg;
@@ -209,6 +224,10 @@ static void sound_task_(void *arg)
         if (t.freq == 0U)
         {
             vTaskDelay(pdMS_TO_TICKS(ms));
+        }
+        else if ((t.ms & SM_BELL) != 0U)
+        {
+            bell_(t.freq, t.ms & 0x7FFFU);
         }
         else
         {

@@ -13,6 +13,23 @@ static void tone(sm_game_t *g, uint16_t f, uint16_t ms)
     g->tone_count++;
 }
 
+/* a soft bell: it fades away over ms, or stops when the next sound comes */
+static void bell(sm_game_t *g, uint16_t f, uint16_t ms)
+{
+    tone(g, f, (uint16_t)(ms | SM_BELL));
+}
+
+/* how loud a bell is (and how bright its light), t ms into its len: 256 down to 0 */
+int sm_bell_fade(uint32_t t, uint32_t len)
+{
+    if ((len == 0U) || (t >= len))
+    {
+        return 0;
+    }
+    const uint32_t left = ((len - t) * 256U) / len;
+    return (int)((left * left * left) / 65536U);
+}
+
 /* a new tune replaces whatever is still playing */
 static void tune_start(sm_game_t *g)
 {

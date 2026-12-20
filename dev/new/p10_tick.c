@@ -217,6 +217,13 @@ void sm_tick(sm_game_t *g, uint32_t now_ms)
         px(g, 1, y, C_BLACK);
         px(g, SM_W - 2, y, C_BLACK);
     }
-    frame_border(g);
+    if (g->screen == SC_TITLE)
+    {
+        draw_edge(g, g->now - g->screen_ms);   /* the title has its own, moving one */
+    }
+    else
+    {
+        frame_border(g);
+    }
     lights(g);
 }

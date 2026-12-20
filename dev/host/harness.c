@@ -49,6 +49,12 @@ static void check_frame(const char *where)
     for (int x = 0; x < 128; ++x)
         for (int y = 0; y < 64; ++y)
         {
+            if (G.screen == SC_TITLE)   /* its moving border is two dots thick: the two inside that stay dark */
+            {
+                const int dx = x < 64 ? x : 127 - x, dy = y < 32 ? y : 63 - y, d = dx < dy ? dx : dy;
+                if ((d == 2 || d == 3) && !(dx < 4 && dy < 4) && pix(&G, x, y)) { printf("FAIL title drawn into its border's gap at %d,%d (%s)\n", x, y, where); fails++; return; }
+                continue;
+            }
             const bool edge = (x == 0) || (y == 0) || (x == 127) || (y == 63);
             const bool gap = !edge && ((x == 1) || (y == 1) || (x == 126) || (y == 62));
             if (edge && !pix(&G, x, y)) { printf("FAIL border off at %d,%d (%s)\n", x, y, where); fails++; return; }
@@ -95,6 +101,7 @@ static int same_colour(const uint8_t *a, const uint8_t *b)
 static void check_leds(void)
 {
     const uint32_t fx_in = G.now - G.led_fx_ms;
+    if (G.screen == SC_TITLE) return;   /* the title's lights follow the magnifying glass on purpose */
     if ((G.led_fx == FX_CAUGHT) || ((G.led_fx == FX_EVOLVE) && (G.screen == SC_EVOLVE)) || (G.led_fx == FX_DONE) || (G.led_fx == FX_MILE)) return;
     led_frames++;
     for (int i = 1; i < SM_LEDS; ++i)
@@ -390,13 +397,15 @@ int main(void)
     }
 
     /* ---------------- play ---------------- */
-    tick(560, "title"); dump("00a_title_bea");
-    tick(400, "title"); dump("00b_title_beacon");
-    tick(400, "title"); dump("00c_title_buddies_smile");
-    tick(700, "title"); dump("00d_title_line_do");      /* 2060: the first stroke, the eyes watch it */
-    tick(350, "title"); dump("00e_title_line_doo");     /* 2410: the third stroke, the eyes follow */
-    tick(950, "title"); dump("01_title");   /* 3360: the line done, A START HUNT in its shown half */
-    tick(1000, "title"); dump("01b_title_eyes_up");     /* 4360: looking up at BEACON */
+    tick(300, "title"); dump("00a_title_empty");
+    tick(400, "title"); dump("00b_title_bea");
+    tick(300, "title"); dump("00c_title_con");
+    tick(600, "title"); dump("00d_title_bud");
+    tick(800, "title"); dump("00e_title_all");
+    tick(400, "title"); dump("00f_title_found");
+    tick(700, "title"); dump("01_title");   /* 3500: START HUNT in its shown half */
+    tick(3300, "title"); dump("01b_title_roam");
+    tick(2900, "title");
     expect(G.title_step == TITLE_STEPS, "the title's intro sounds all played");
     press(SM_BTN_A, "help"); tick(300, "help"); dump("02_help1");
     for (int i = 0; i < HELP_FIRST - 1; ++i) { char nm[16]; press(SM_BTN_A, "help"); snprintf(nm, 16, "02_help%d", i + 2); tick(100, "help"); dump(nm); }

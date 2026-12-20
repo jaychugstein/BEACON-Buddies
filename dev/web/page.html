@@ -59,7 +59,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
 <header>
 <h1>BEACON Buddies</h1>
 <p>Play the POOM game right here before you flash it. It's the same game code as the POOM. Buddies turn up by themselves and come to you.</p>
-<p class="note"><b>New in version 0.9.6:</b> no more holding still while you mash A, so shake it all you like. LIGHTS in the menu goes from HIGH down to OFF, and OFF stops the screen flashing too.</p>
+<p class="note"><b>New in version 0.9.7:</b> a brand new title screen, with a soft bell and a matching light for every letter.</p>
 </header>
 <main>
 <div class="play">
@@ -146,7 +146,7 @@ let ac=null,at=0,oscs=[];
 function sound(){const cut=X.w_tone_cut(),n=X.w_tone_count();if(!ac||!$("snd").checked)return;
  if(cut){for(const o of oscs)try{o.stop()}catch(e){}oscs=[];at=0}
  const tv=new Uint16Array(X.memory.buffer,X.w_tones(),n*2);let t=Math.max(at,ac.currentTime);
- for(let i=0;i<n;i++){const f=tv[i*2],ms=Math.max(10,tv[i*2+1])/1000;if(f){const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.value=0.05;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+ms);oscs.push(o);o.onended=()=>{oscs=oscs.filter(x=>x!==o)}}t+=ms}at=t}
+ for(let i=0;i<n;i++){const f=tv[i*2],bell=tv[i*2+1]&32768,ms=Math.max(10,tv[i*2+1]&32767)/1000;if(f){const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.value=0.05;if(bell){const c=new Float32Array(33);for(let k=0;k<33;k++)c[k]=.045*Math.pow(1-k/32,3);g.gain.setValueCurveAtTime(c,t,ms)}o.connect(g).connect(ac.destination);o.start(t);o.stop(t+ms);oscs.push(o);o.onended=()=>{oscs=oscs.filter(x=>x!==o)}}t+=ms}at=t}
 function unlock(){if(!ac){try{ac=new AudioContext()}catch(e){}}else if(ac.state==="suspended")ac.resume()}
 
 /* a beast, drawn by the game's own code */

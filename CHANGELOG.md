@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.7 (December 20, 2026)
+
+- A brand new title screen. The name starts out as empty outlines. BEA lights up, then CON, then a magnifying
+  glass slides along BUDDIES and fills in one letter at a time, until it finds somebody hiding in there
+- A soft bell for every letter, with a light to match. The tune plays once, then it's quiet
+- A moving border of long and short dashes, like a signal going round
+- Photos of the game on a real POOM
+
 ## 0.9.6 (December 20, 2026)
 
 Both of these came from a player. Thank you!

@@ -16,7 +16,7 @@ A creature-catching game for the [POOM](https://github.com/The-POOM/the_poom) ha
   <img src="screenshots/screens.png" alt="BEACON Buddies screens">
 </p>
 
-**Version 0.9.6** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#put-it-on-your-poom)
+**Version 0.9.7** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#put-it-on-your-poom)
 
 ## What is a BEACON Buddy?
 
@@ -36,6 +36,15 @@ Here's the thing, though. **They aren't hunting for you. You have to go and look
 in the bakery is perfectly happy in the bakery. It's warm, there's bread, and it has no plans to come
 to your house. If you stay on the couch you'll meet the same few over and over, and then you won't
 even meet them. So put your shoes on!
+
+## On a real POOM
+
+<p align="center">
+  <img src="screenshots/photo-caught.jpg" width="49%" alt="A real POOM lit up purple. The screen says CAUGHT! PEDALO, VALUE 32, next to a little exercise bike with a face">
+  <img src="screenshots/photo-learn.jpg" width="49%" alt="A real POOM lit up purple. The screen says what PEDALO is: a Peloton bike or treadmill">
+</p>
+
+A PEDALO, caught in the wild, and the page that tells you what it really is.
 
 ## Take it for a walk
 
@@ -399,8 +408,8 @@ light show.
 
 ## The lights
 
-All of the POOM's lights do the same thing at the same moment, so they work however they're
-laid out on your POOM. Only the parties (a catch, a milestone, a buddy going mega) twinkle light by light.
+All of the POOM's lights do the same thing at the same moment. Only the title and the parties
+(a catch, a milestone, a buddy going mega) go light by light.
 
 | When | The lights |
 | --- | --- |
@@ -423,7 +432,7 @@ laid out on your POOM. Only the parties (a catch, a milestone, a buddy going meg
 | it got away | three slow red blinks |
 | 5, 10, 20... kinds caught | a white flash, white sparks, then every light runs through the rainbow together |
 | every kind caught | white strobes, then every light runs through the rainbow together with white fireworks popping |
-| the title | a white blink with BEA and with CON, a sweep of colours with BUDDIES, a soft white blink with each note of the line, then a slow rainbow |
+| the title | orange with BEA, red with CON, then a colour for each letter of BUDDIES, following the magnifying glass across the lights. After that, a soft green glow |
 | how to play | a slow rainbow |
 | TRY IT: HOLD STILL | green when you're rock steady, yellow-green when you're steady, red flashes when you move too much |
 
@@ -470,7 +479,7 @@ To open it again later: **THE GAMER**, then **GAME SLOT**, then **PLAY CURRENT G
 You need the POOM firmware at `~/esp/the_poom` and ESP-IDF on your Mac, the same setup that
 builds PolterPoom.
 
-1. Put `BeaconBuddies-v0.9.6.zip`, `beacon-build.sh` and `beacon-flash.sh` in Downloads.
+1. Put `BeaconBuddies-v0.9.7.zip`, `beacon-build.sh` and `beacon-flash.sh` in Downloads.
 2. Open Terminal and run:
    ```
    bash ~/Downloads/beacon-build.sh
@@ -509,8 +518,8 @@ Buddies come to you there, so you can try a catch from the couch. Just this once
   moves into its slot with its nickname, and kinds you'd caught 5 or 15 times are big or mega. Those
   old saves didn't keep the three scores, so they show as **?** and the value is worked out from the
   level. Going back to an older version afterwards starts a new save.
-- Version 0.9.6 builds into POOM firmware 1.0.19 (December 12, 2026) with the POOM's own tools and has been
-  tested heavily on a computer. Version 0.9.5 was played on a real POOM.
+- Version 0.9.7 builds into POOM firmware 1.0.19 (December 12, 2026) with the POOM's own tools and has been
+  tested heavily on a computer. It has also been played on a real POOM.
 - Nest cameras can't be told apart from Nest thermostats and smoke alarms (they share a maker code), so they aren't named.
 - Some maker codes in the POOM's own detector lists belong to other companies (for example 00:0E:58 is Sonos and AC:3A:7A is Roku), so BEACON Buddies uses the official IEEE list instead.
 - The POOM's chip only hears Bluetooth Low Energy, so classic Bluetooth gadgets, like older

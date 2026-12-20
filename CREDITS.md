@@ -17,7 +17,8 @@ the firmware; none of their code is copied into BEACON Buddies' files.
 The large letters (`sm_font_big` in `sigmon_font.h`) are the classic 5x7 font shapes from the
 [Adafruit GFX](https://github.com/adafruit/Adafruit-GFX-Library) library, as found in the
 Arduboy and the POOM firmware. They're used under Adafruit's BSD licence, printed in full at the
-end of this file. The small font was drawn for this game with wide M, N and W so they read
+end of this file. The title's letters are based on [Poppins](https://github.com/itfoundry/Poppins) Bold by Indian Type Foundry
+(SIL Open Font License 1.1), refitted to the screen's dots. The small font was drawn for this game with wide M, N and W so they read
 clearly.
 
 ## Lists BEACON Buddies uses to name gadgets

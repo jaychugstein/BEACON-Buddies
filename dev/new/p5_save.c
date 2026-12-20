@@ -1140,51 +1140,48 @@ static void draw_name(sm_game_t *g)
 
 /* ---- title ---- */
 
-/* the title's intro, paced like PolterPoom's: BEA pops up with a short beep, CON with another (its O
-   is a big sleepy eye), then BUDDIES hops down with a long one and the eye springs open. Then the eye
-   sends out three signals, one for each note of a little "do du doo": they run along the line between
-   the words both ways and knock the letters apart as they pass. The last one wakes up the two small
-   eyes in the D's. START HUNT starts blinking once that's done. Original tune. */
-#define TITLE_BEA_MS (500U)
-#define TITLE_CON_MS (880U)
-#define TITLE_BUD_MS (1260U)
-#define TITLE_LINE_MS (1960U)       /* "do": the first signal */
-#define TITLE_NOTE_GAP_MS (180U)    /* "du" and "doo" follow this far apart */
-#define TITLE_LAST_MS (TITLE_LINE_MS + (2U * TITLE_NOTE_GAP_MS))
-#define TITLE_LINE_END_MS (TITLE_LAST_MS + 380U)
-#define TITLE_DONE_MS (TITLE_LINE_END_MS + 280U)
-#define TITLE_STEPS (6U)
-#define TITLE_LIGHT_MS (300U)       /* how long BEA's and CON's light blinks last */
-#define TITLE_WHEEL_MS (700U)       /* the colours that come with BUDDIES */
+/* The name starts out as empty outlines. BEA lights up with a soft bell, then CON, then a magnifying glass
+   runs along BUDDIES and fills in one letter at a time. Every note, letter and light comes on at the same
+   moment and the light fades as the note does: warm colours for low notes, cool ones for high notes. Then
+   the glass comes back and finds a pair of eyes hiding in the name. Original tune. */
+#define TITLE_STEPS (9U)
+#define TITLE_SWEEP_MS (1300U)      /* the glass is over the first letter of BUDDIES */
+#define TITLE_LAST_MS (2100U)       /* and over the last */
+#define TITLE_FOUND_MS (2650U)      /* the eyes show up */
+#define TITLE_DONE_MS (3200U)       /* START HUNT starts blinking */
+#define TITLE_ROAM_MS (4600U)       /* then the glass drifts, for as long as the title's left on */
 
-/* rows: BEACON 5 to 21 (the eye 3 to 23), the line's waves 25 to 31, BUDDIES 34 to 48, START HUNT from 51 */
-#define TITLE_TOP_Y (5)
-#define TITLE_WAVE_Y (28)
-#define TITLE_BOT_Y (34)
-#define TITLE_WAVE_X0 (4)
-#define TITLE_WAVE_X1 (123)
+#define TITLE_TOP_Y (6)             /* BEACON: rows 6 to 22 */
+#define TITLE_BOT_Y (26)            /* BUDDIES: rows 26 to 44 */
 
-static const uint16_t s_title_ms[TITLE_STEPS] = {
-    TITLE_BEA_MS, TITLE_CON_MS, TITLE_BUD_MS,
-    TITLE_LINE_MS, TITLE_LINE_MS + TITLE_NOTE_GAP_MS, TITLE_LAST_MS,
+typedef struct
+{
+    uint16_t at;        /* when it comes on, ms into the title */
+    uint16_t hz;
+    uint16_t len;       /* how long it takes to fade away */
+    uint8_t r, g, b;    /* its light */
+} sm_bell_t;
+
+static const sm_bell_t s_title[TITLE_STEPS] = {
+    { 500U, 523U, 520U, 255U, 110U, 0U },        /* BEA: orange */
+    { 833U, 392U, 520U, 255U, 40U, 70U },       /* CON: red */
+    { 1300U, 523U, 400U, 255U, 110U, 0U },       /* B: orange */
+    { 1433U, 659U, 400U, 255U, 200U, 0U },      /* U: yellow */
+    { 1567U, 587U, 400U, 255U, 200U, 0U },      /* D: yellow */
+    { 1700U, 784U, 400U, 60U, 230U, 60U },      /* D: green */
+    { 1833U, 659U, 400U, 60U, 230U, 60U },      /* I: green */
+    { 1967U, 880U, 400U, 40U, 110U, 255U },      /* E: blue */
+    { 2100U, 1047U, 1800U, 170U, 60U, 255U },   /* S: violet, and it rings on */
 };
-/* BEA, CON, BUDDIES, then do, du, doo */
-static const uint16_t s_title_hz[TITLE_STEPS] = { 988U, 784U, 1175U, 880U, 659U, 988U };
-static const uint16_t s_title_len[TITLE_STEPS] = { 230U, 230U, 520U, 140U, 140U, 380U };
 
-/* plays the intro's tones as their moments come (called every frame on the title) */
+/* plays the intro's bells as their moments come (called every frame on the title) */
 static void title_intro(sm_game_t *g)
 {
     const uint32_t t = g->now - g->screen_ms;
-    bool started = false;
-    while ((g->title_step < TITLE_STEPS) && (t >= s_title_ms[g->title_step]))
+    while ((g->title_step < TITLE_STEPS) && (t >= (uint32_t)s_title[g->title_step].at))
     {
-        if (!started)
-        {
-            tune_start(g);
-            started = true;
-        }
-        tone(g, s_title_hz[g->title_step], s_title_len[g->title_step]);
+        tune_start(g);   /* one voice: a new bell takes over from the last */
+        bell(g, s_title[g->title_step].hz, s_title[g->title_step].len);
         g->title_step++;
     }
 }
@@ -1194,359 +1191,110 @@ static int iabs_(int v)
     return (v < 0) ? -v : v;
 }
 
-/* after the intro the title goes round this, for as long as it's left on */
-#define TITLE_CYCLE_START_MS (TITLE_LINE_END_MS + 500U)
-#define TITLE_CYCLE_MS (8000U)
-#define TITLE_CALL_MS (2900U)       /* in each round, when the eye sends another signal */
-#define TITLE_CALL2_MS (6500U)      /* and two quick ones */
-#define TITLE_CALL3_MS (6720U)
-#define PULSE_GROW_MS (220U)        /* a ring spreads across the eye first */
-
-/* ms since the k-th signal of the title left the eye, or -1 if it hasn't yet (or is long gone) */
-#define PULSES (6U)
-static int pulse_age(uint32_t t, unsigned k)
-{
-    uint32_t at;
-    uint32_t now = t;
-    if (k < 3U)
-    {
-        at = s_title_ms[3U + k];
-    }
-    else
-    {
-        if (t < TITLE_CYCLE_START_MS)
-        {
-            return -1;
-        }
-        now = (t - TITLE_CYCLE_START_MS) % TITLE_CYCLE_MS;
-        at = (k == 3U) ? TITLE_CALL_MS : ((k == 4U) ? TITLE_CALL2_MS : TITLE_CALL3_MS);
-    }
-    return ((now < at) || ((now - at) > 1400U)) ? -1 : (int)(now - at);
-}
-
-/* how far from the eye a signal has got, in pixels, 'age' ms after it left */
-static int pulse_at(int age)
-{
-    return (age * 12) / 100;
-}
-
-/* the title's lights during the intro, all together; after it, a blue glow that spreads out from the
-   middle with each signal the eye sends. False when there's nothing to show. */
+/* the title's lights: each note's colour, where its letter is, fading with the note. After that a soft
+   green glow that breathes. False when there's nothing to show. */
 static bool title_lights(sm_game_t *g, uint32_t t)
 {
-    int r = 0;
-    int gr = 0;
-    int b = 0;
-    if (t < TITLE_BUD_MS)
+    unsigned n = 0U;
+    while ((n < TITLE_STEPS) && (t >= (uint32_t)s_title[n].at))
     {
-        /* a white blink with BEA and with CON */
-        int br = 0;
-        for (unsigned k = 0U; k < 2U; ++k)
-        {
-            const uint32_t at = s_title_ms[k];
-            if ((t >= at) && (t < (at + TITLE_LIGHT_MS)))
-            {
-                br = 160 - (int)((t - at) * 130U / TITLE_LIGHT_MS);
-            }
-        }
-        r = br;
-        gr = br;
-        b = br;
-    }
-    else if (t < (TITLE_BUD_MS + TITLE_WHEEL_MS))
-    {
-        /* BUDDIES brings the colours round, all the lights together */
-        wheel(40 + (int)((t - TITLE_BUD_MS) / 4U), &r, &gr, &b);
-        r = r * 3 / 8;
-        gr = gr * 3 / 8;
-        b = b * 3 / 8;
-    }
-    else if (t < TITLE_LINE_END_MS)
-    {
-        /* a soft white blink with each signal */
-        int br = 0;
-        for (unsigned k = 3U; k < TITLE_STEPS; ++k)
-        {
-            const uint32_t at = s_title_ms[k];
-            const uint32_t len = (k + 1U < TITLE_STEPS) ? TITLE_NOTE_GAP_MS : (TITLE_LINE_END_MS - at);
-            if ((t >= at) && (t < (at + len)))
-            {
-                br = 130 - (int)((t - at) * 100U / len);
-            }
-        }
-        r = br;
-        gr = br;
-        b = br;
-    }
-    else
-    {
-        int age = -1;
-        for (unsigned k = 3U; k < PULSES; ++k)
-        {
-            const int a = pulse_age(t, k);
-            age = ((a >= 0) && ((age < 0) || (a < age))) ? a : age;
-        }
-        if ((age < 0) || (age > 800))
-        {
-            return false;
-        }
-        for (int i = 0; i < SM_LEDS; ++i)
-        {
-            const int out = iabs_((2 * i) - (SM_LEDS - 1));   /* 0 in the middle, more further out */
-            const int since = age - (out * 70);
-            const int br = ((since < 0) || (since > 400)) ? 0 : (150 - ((since * 150) / 400));
-            led(g, i, br / 8, br / 2, br);
-        }
-        return true;
+        ++n;
     }
     for (int i = 0; i < SM_LEDS; ++i)
     {
-        led(g, i, r, gr, b);
+        led(g, i, 0, 0, 0);
+    }
+    if (n == 0U)
+    {
+        return true;
+    }
+    const sm_bell_t *c = &s_title[n - 1U];
+    const int k = sm_bell_fade(t - (uint32_t)c->at, (uint32_t)c->len);   /* 256 down to 0 */
+    const int glow = (t < (TITLE_FOUND_MS + 100U)) ? 0 : (((t - (TITLE_FOUND_MS + 100U)) > 512U) ? 256 : (int)((t - (TITLE_FOUND_MS + 100U)) / 2U));
+    const int phase = (int)((t / 11U) & 255U);
+    const int breath = 12 + ((phase < 128) ? (phase / 5) : ((255 - phase) / 5));
+    for (int i = 0; i < SM_LEDS; ++i)
+    {
+        int br = k;
+        if (n > 2U)
+        {
+            /* along the row with the glass: bright where it is, a dim trail behind */
+            const int pos = ((int)n - 3) * 8 * 256 / 6;
+            const int off = iabs_((i * 256) - pos);
+            const int reach = (n == TITLE_STEPS) ? 3072 : 360;
+            const int near = (off >= reach) ? 0 : ((k * (reach - off)) / reach);
+            const int trail = ((i * 256) < pos) ? 56 : 0;
+            br = (near > trail) ? near : ((n == TITLE_STEPS) ? ((trail * k) / 256) : trail);
+            br = (near > br) ? near : br;
+        }
+        const int green = (breath * glow) / 256;
+        const int r = ((int)c->r * br) / 256;
+        const int gr = ((int)c->g * br) / 256;
+        const int b = ((int)c->b * br) / 256;
+        led(g, i, r, (gr > (green * 2)) ? gr : (green * 2), (b > green) ? b : green);
     }
     return true;
 }
 
-/* ---- the title's eyes ---- */
+/* ---- the magnifying glass ---- */
 
-#define EYE_X (90)          /* the big eye, where BEACON's O would be */
-#define EYE_Y (TITLE_TOP_Y + 8)
-#define EYE_R (10)
-#define EYE_SHUT (99)
+#define GLASS_Y (35)
+#define GLASS_R (13)
 
-typedef struct
+/* 0..256 eased, for k of n */
+static int ease_(int k, int n)
 {
-    int look_x;   /* where the pupil looks, in pixels: negative left, positive right */
-    int look_y;   /* negative up, positive down */
-    int lid;      /* rows the top lid has come down, or EYE_SHUT */
-    int smile;    /* rows the bottom lid has come up */
-    int wide;     /* the pupil: -1 small, 0 normal, 1 wide */
-} sm_eye_t;
-
-/* a blink starting at ms 'at': down, shut, up. Returns how far the lid is, or -1 when not blinking. */
-static int eye_blink(uint32_t ph, uint32_t at)
-{
-    if ((ph < at) || ((ph - at) >= 190U))
-    {
-        return -1;
-    }
-    const uint32_t k = ph - at;
-    return ((k < 40U) || (k >= 150U)) ? 7 : EYE_SHUT;
+    const int u = (k <= 0) ? 0 : ((k >= n) ? 256 : ((k * 256) / n));
+    return (u * u * (768 - (2 * u))) / 65536;
 }
 
-/* what the big eye is doing, t ms into the title */
-static sm_eye_t eye_big(uint32_t t)
+static int letter_mid(unsigned p)
 {
-    sm_eye_t s = { 0, 0, 0, 0, 0 };
-    if (t < (TITLE_BUD_MS + 60U))
-    {
-        s.lid = EYE_SHUT;                              /* asleep */
-        return s;
-    }
-    if (t < TITLE_LINE_MS)
-    {
-        /* awake with a start, then a look at what just landed */
-        const uint32_t k = t - (TITLE_BUD_MS + 60U);
-        s.lid = (k < 50U) ? 6 : 0;
-        s.wide = (k < 260U) ? -1 : 0;
-        s.look_x = (k < 260U) ? 0 : -4;
-        s.look_y = (k < 260U) ? 0 : 3;
-        return s;
-    }
-    if (t < TITLE_CYCLE_START_MS)
-    {
-        s.look_y = (t < TITLE_LINE_END_MS) ? 1 : 3;
-        s.look_x = (t < TITLE_LINE_END_MS) ? 0 : -4;   /* who's that in the D's? */
-        s.wide = (((t - TITLE_LINE_MS) % TITLE_NOTE_GAP_MS) < 90U) && (t < TITLE_LINE_END_MS) ? 1 : 0;
-        return s;
-    }
-    const uint32_t ph = (t - TITLE_CYCLE_START_MS) % TITLE_CYCLE_MS;
-    if (ph < 600U)
-    {
-        s.look_x = -4;
-        s.look_y = 3;
-        s.smile = (ph > 150U) ? 4 : 2;                 /* a smile at them */
-    }
-    else if (ph < 1300U)
-    {
-        s.look_x = -5;
-    }
-    else if (ph < 2000U)
-    {
-        s.look_x = 5;
-        s.look_y = -1;
-    }
-    else if (ph < 2500U)
-    {
-        s.look_y = -4;
-    }
-    else if (ph < TITLE_CALL_MS)
-    {
-        s.wide = -1;                                   /* getting ready */
-        s.lid = 3;
-        s.smile = 3;
-    }
-    else if (ph < (TITLE_CALL_MS + 500U))
-    {
-        s.wide = 1;
-    }
-    else if (ph < 4300U)
-    {
-        s.look_x = -4;                                 /* watching it go, and who it wakes */
-        s.look_y = 3;
-    }
-    else if (ph < 5400U)
-    {
-        s.look_x = -3;                                 /* at START HUNT */
-        s.look_y = 4;
-    }
-    else if (ph < 6000U)
-    {
-        s.look_x = 3;
-        s.lid = 6;                                     /* a suspicious squint */
-        s.smile = 2;
-    }
-    else if (ph < TITLE_CALL2_MS)
-    {
-        s.look_x = -3;
-        s.lid = 6;
-        s.smile = 2;
-    }
-    else if (ph < (TITLE_CALL3_MS + 450U))
-    {
-        s.wide = 1;
-    }
-    static const uint16_t blinks[4] = { 1210U, 4200U, 4450U, 7500U };
-    for (unsigned k = 0U; k < 4U; ++k)
-    {
-        const int bl = eye_blink(ph, blinks[k]);
-        s.lid = (bl > s.lid) ? bl : s.lid;
-    }
-    return s;
+    return (int)s_logo_x[p] + ((int)s_logo_w[p] / 2);
 }
 
-/* half the width of the big eye's ball on each row from its middle */
-static const uint8_t s_ball[EYE_R + 1] = { 10, 10, 10, 10, 9, 9, 8, 7, 6, 5, 2 };
-
-static void draw_eye_big(sm_game_t *g, int lift, const sm_eye_t *s, int ring)
+/* where the glass is: it's right over each letter as its note sounds */
+static int glass_x(uint32_t t)
 {
-    const int cy = EYE_Y - lift;
-    const int pr2 = (s->wide > 0) ? 22 : ((s->wide < 0) ? 5 : 13);   /* the pupil's radius, squared */
-    for (int y = -EYE_R; y <= EYE_R; ++y)
+    const unsigned first = LOGO_TOP_PARTS;
+    const int rest = letter_mid(LOGO_PARTS - 2U) - 2;
+    if (t < TITLE_SWEEP_MS)
     {
-        const int half = (int)s_ball[iabs_(y)];
-        for (int x = -half; x <= half; ++x)
+        const int from = -20;
+        return (t < (TITLE_SWEEP_MS - 400U)) ? from
+               : (from + (((letter_mid(first) - from) * ease_((int)(t - (TITLE_SWEEP_MS - 400U)), 400)) / 256));
+    }
+    for (unsigned k = 0U; k + 1U < (LOGO_PARTS - first); ++k)
+    {
+        const uint32_t a = s_title[k + 2U].at;
+        const uint32_t b = s_title[k + 3U].at;
+        if (t < b)
         {
-            bool lit = true;
-            const int bend = (x * x) / 26;             /* lids curve with the ball */
-            if (s->lid == EYE_SHUT)
-            {
-                lit = !((y == (4 - bend)) || (y == (5 - bend))) || (iabs_(x) >= half);
-            }
-            else
-            {
-                const int top = (-EYE_R + s->lid) + bend;
-                const int bot = (EYE_R - s->smile) - bend;
-                const int dx = x - s->look_x;
-                const int dy = y - s->look_y;
-                const int d2 = (dx * dx) + (dy * dy);
-                if (((s->lid > 0) && (y <= top)) || ((s->smile > 0) && (y >= bot)))
-                {
-                    /* a lid, with a dark edge */
-                    lit = !((((s->lid > 0) && (y == top)) || ((s->smile > 0) && (y == bot))) && (iabs_(x) < half));
-                }
-                else if (d2 <= pr2)
-                {
-                    /* the pupil, and the light in it */
-                    lit = ((dx == -1) && ((dy == -1) || ((dy == -2) && (s->wide > 0)))) ||
-                          ((dx == -2) && (dy == -1) && (s->wide >= 0)) || ((dx == -1) && (dy == -2) && (s->wide == 0)) ||
-                          ((dx == 2) && (dy == 2) && (s->wide > 0));
-                }
-                else if (ring > 0)
-                {
-                    lit = !((d2 >= ((ring * ring) - ring)) && (d2 <= ((ring * ring) + ring)));
-                }
-            }
-            if (lit)
-            {
-                px(g, EYE_X + x, cy + y, C_WHITE);
-            }
+            const int xa = letter_mid(first + k);
+            return xa + (((letter_mid(first + k + 1U) - xa) * (int)(t - a)) / (int)(b - a));
         }
     }
+    const int last = letter_mid(LOGO_PARTS - 1U);
+    if (t < TITLE_ROAM_MS)
+    {
+        return last + (((rest - last) * ease_((int)(t - TITLE_LAST_MS) - 200, 350)) / 256);
+    }
+    /* a slow drift over the letters and back */
+    const int ph = (int)((t - TITLE_ROAM_MS) % 5800U);
+    return rest - ((10 * ((ph < 2900) ? ease_(ph, 2900) : ease_(5800 - ph, 2900))) / 256);
 }
 
-/* the two small eyes in the D's: asleep until the third signal reaches them */
-static void draw_eye_small(sm_game_t *g, uint32_t t, int cx, int cy)
+/* one of the eyes in the glass */
+static void glass_eye(sm_game_t *g, int cx, int cy, int look, bool shut)
 {
-    const uint32_t wake = TITLE_LAST_MS + (uint32_t)((iabs_(cx - EYE_X) * 100) / 12);
-    int look_x = 0;
-    int look_y = 0;
-    bool shut = t < wake;
-    bool happy = false;
-    if (t >= TITLE_CYCLE_START_MS)
-    {
-        const uint32_t ph = (t - TITLE_CYCLE_START_MS) % TITLE_CYCLE_MS;
-        if (ph < 1300U)
-        {
-            look_x = 1;                                /* up at the big one */
-            look_y = -1;
-            happy = (ph >= 250U) && (ph < 900U);
-        }
-        else if (ph < 2000U)
-        {
-            look_x = (cx < 64) ? 1 : -1;               /* at each other */
-        }
-        else if (ph < 2900U)
-        {
-            look_x = 1;
-            look_y = -1;
-        }
-        else if ((ph >= 4300U) && (ph < 5400U))
-        {
-            look_y = 1;                                /* at START HUNT */
-        }
-        else if ((ph >= 5400U) && (ph < 6000U))
-        {
-            look_x = -1;                               /* didn't do anything */
-        }
-        shut = eye_blink(ph, (cx < 64) ? 2300U : 2420U) == EYE_SHUT;
-        for (unsigned k = 3U; k < PULSES; ++k)
-        {
-            /* every signal makes them blink */
-            const int age = pulse_age(t, k);
-            const int d = (age < 0) ? 99 : (pulse_at(age) - iabs_(cx - EYE_X));
-            shut = shut || ((d >= 0) && (d < 14));
-        }
-    }
-    else if (!shut)
-    {
-        look_x = (t < (wake + 350U)) ? 0 : 1;
-        look_y = (t < (wake + 350U)) ? 0 : -1;
-    }
-    if (shut)
-    {
-        hline(g, cx - 3, cy + 1, 7, C_WHITE);
-        px(g, cx - 4, cy, C_WHITE);
-        px(g, cx + 4, cy, C_WHITE);
-        return;
-    }
-    if (happy)
-    {
-        for (int x = -4; x <= 4; ++x)
-        {
-            const int e = (iabs_(x) > 3) ? 2 : ((iabs_(x) > 1) ? (iabs_(x) - 1) : 0);
-            px(g, cx + x, cy - 1 + e, C_WHITE);
-            px(g, cx + x, cy + e, C_WHITE);
-        }
-        return;
-    }
     for (int y = -4; y <= 4; ++y)
     {
         for (int x = -4; x <= 4; ++x)
         {
-            const int dx = x - look_x;
-            const int dy = y - look_y;
-            const bool pupil = (dx >= -1) && (dx <= 1) && (dy >= -1) && (dy <= 2);
-            if ((((x * x) + (y * y)) <= 17) && !pupil)
+            const int px_ = x - look;
+            const bool pupil = ((px_ * px_) + (y * y)) <= 5;
+            const bool shine = (px_ == -1) && (y == -1);
+            if (shut ? (y == 0) : ((((x * x) + (y * y)) <= 18) && (!pupil || shine)))
             {
                 px(g, cx + x, cy + y, C_WHITE);
             }
@@ -1554,99 +1302,87 @@ static void draw_eye_small(sm_game_t *g, uint32_t t, int cx, int cy)
     }
 }
 
-/* ---- the line between the words, and what runs along it ---- */
-
-#define WAVE_HALF (11)
-/* a signal: how high the line is at each pixel of it (up is negative) */
-static const int8_t s_wave[(2 * WAVE_HALF) + 1] = {
-    0, -1, -1, 0, 1, 2, 1, -1, -3, -2, 1, 3, 1, -2, -3, -1, 1, 2, 1, 0, -1, -1, 0,
-};
-
-static int wave_y(uint32_t t, int x)
+static void draw_glass(sm_game_t *g, uint32_t t)
 {
-    int best = 0;
-    for (unsigned k = 0U; k < PULSES; ++k)
+    const int cx = glass_x(t);
+    const bool found = t >= (TITLE_FOUND_MS);
+    /* the handle first, with a dark edge, then the rim over it */
+    for (int pass = 0; pass < 2; ++pass)
     {
-        const int age = pulse_age(t, k);
-        if (age < 0)
+        for (int y = 6; y <= 21; ++y)
         {
-            continue;
-        }
-        const int d = iabs_(x - EYE_X) - pulse_at(age);
-        if ((d >= -WAVE_HALF) && (d <= WAVE_HALF))
-        {
-            const int v = s_wave[d + WAVE_HALF];
-            best = (iabs_(v) > iabs_(best)) ? v : best;
-        }
-    }
-    return best;
-}
-
-static void draw_wave(sm_game_t *g, uint32_t t)
-{
-    if (t < TITLE_LINE_MS)
-    {
-        return;
-    }
-    /* the first signal draws the line as it goes */
-    const int reach = pulse_at((int)(((t - TITLE_LINE_MS) < 2000U) ? (t - TITLE_LINE_MS) : 2000U)) + WAVE_HALF;
-    int prev = 0;
-    bool on = false;
-    for (int x = TITLE_WAVE_X0; x <= TITLE_WAVE_X1; ++x)
-    {
-        if (iabs_(x - EYE_X) > reach)
-        {
-            on = false;
-            continue;
-        }
-        const int y = wave_y(t, x);
-        int a = on ? prev : y;
-        const int step = (y > a) ? 1 : -1;
-        if (a != y)
-        {
-            a += step;
-        }
-        for (;; a += step)
-        {
-            px(g, x, TITLE_WAVE_Y + a, C_WHITE);
-            if (a == y)
+            for (int x = 6; x <= 21; ++x)
             {
-                break;
+                const int along = x + y;
+                const int across = iabs_(x - y);
+                if ((pass == 0) ? ((across <= 5) && (along >= 18) && (along <= 38)) : ((across <= 2) && (along >= 20) && (along <= 35)))
+                {
+                    px(g, cx + x, GLASS_Y + y, (pass == 0) ? C_BLACK : C_WHITE);
+                }
             }
         }
-        prev = y;
-        on = true;
     }
-}
-
-/* how hard the signals are knocking the letter whose middle is at x: 0, 1 or 2 */
-static int wave_knock(uint32_t t, int x)
-{
-    int most = 0;
-    for (unsigned k = 0U; k < PULSES; ++k)
+    for (int y = -(GLASS_R + 2); y <= (GLASS_R + 2); ++y)
     {
-        const int age = pulse_age(t, k);
-        const int d = (age < 0) ? 99 : iabs_(iabs_(x - EYE_X) - pulse_at(age));
-        const int n = (d < 6) ? 2 : ((d < 12) ? 1 : 0);
-        most = (n > most) ? n : most;
+        for (int x = -(GLASS_R + 2); x <= (GLASS_R + 2); ++x)
+        {
+            const int d2 = (x * x) + (y * y);
+            if ((d2 <= ((GLASS_R * GLASS_R) + 5)) && (d2 > ((GLASS_R - 2) * (GLASS_R - 2)) + 5))
+            {
+                px(g, cx + x, GLASS_Y + y, C_WHITE);
+            }
+            else if ((d2 <= (((GLASS_R + 2) * (GLASS_R + 2)) + 5)) && ((d2 > (GLASS_R * GLASS_R)) || found))
+            {
+                px(g, cx + x, GLASS_Y + y, C_BLACK);   /* a gap round the rim. Until it finds someone you see the name through it */
+            }
+        }
     }
-    return most;
+    if (found)
+    {
+        static const int8_t looks[4] = { 0, -1, 0, 1 };
+        const int look = (t < 3600U) ? 0 : (int)looks[(t / 833U) & 3U];
+        const bool shut = (t < (TITLE_FOUND_MS + 100U)) || ((t >= TITLE_ROAM_MS) && (((t - TITLE_ROAM_MS) % 2600U) < 120U));
+        glass_eye(g, cx - 5, GLASS_Y, look, shut);
+        glass_eye(g, cx + 5, GLASS_Y, look, shut);
+    }
 }
 
-/* how far a BEACON letter sits above its place as it pops up: from below, a little past, then settled */
-static int pop_lift(uint32_t since)
+/* ---- the border ---- */
+
+/* the i-th dot round the edge of the screen, clockwise from the top left, with the corners cut */
+#define EDGE_DOTS (368)
+static void edge_dot(int i, int *x, int *y)
 {
-    return (since < 60U) ? -3 : ((since < 120U) ? -1 : ((since < 180U) ? 1 : 0));
+    if (i < 122) { *x = 3 + i; *y = 0; }
+    else if (i < 124) { *x = 125 + (i - 122); *y = 1 + (i - 122); }
+    else if (i < 182) { *x = 127; *y = 3 + (i - 124); }
+    else if (i < 184) { *x = 126 - (i - 182); *y = 61 + (i - 182); }
+    else if (i < 306) { *x = 124 - (i - 184); *y = 63; }
+    else if (i < 308) { *x = 2 - (i - 306); *y = 62 - (i - 306); }
+    else if (i < 366) { *x = 0; *y = 60 - (i - 308); }
+    else { *x = 1 + (i - 366); *y = 2 - (i - 366); }
 }
 
-/* a BUDDIES letter hops down into place: from above, a little squash, then settled */
-static int hop_lift(uint32_t since)
+/* a signal in long and short dashes that travels round the frame, two dots thick */
+static void draw_edge(sm_game_t *g, uint32_t t)
 {
-    return (since < 60U) ? 3 : ((since < 120U) ? 1 : ((since < 180U) ? -1 : 0));
+    const int move = (int)((t * 16U / 100U) % 384U);
+    for (int i = 0; i < EDGE_DOTS; ++i)
+    {
+        const int u = ((((i * 5760) / EDGE_DOTS) + 384 - move) % 384) / 16;   /* 15 repeats of 24: long, short, short */
+        if ((u < 9) || ((u >= 12) && (u < 15)) || ((u >= 18) && (u < 21)))
+        {
+            int x = 0;
+            int y = 0;
+            edge_dot(i, &x, &y);
+            px(g, x, y, C_WHITE);
+            px(g, x + ((x < 2) ? 1 : ((x > 125) ? -1 : 0)), y + ((y < 2) ? 1 : ((y > 61) ? -1 : 0)), C_WHITE);
+        }
+    }
 }
 
-/* START HUNT's letters are on rows 53 to 57; the round A button beside them is rows 51 to 59 */
-#define TITLE_START_Y (53)
+/* START HUNT's letters are on rows 50 to 54; the round A button beside them is rows 48 to 56 */
+#define TITLE_START_Y (50)
 #define TITLE_BTN_R (4)
 #define TITLE_BTN_GAP (3)
 
@@ -1666,56 +1402,40 @@ static void title_a_button(sm_game_t *g, int cx, int cy)
     (void)text(g, cx - 1, cy - 2, "A", F_SMALL, C_BLACK);
 }
 
+/* is this dot part of a letter? */
+static bool logo_on(unsigned p, int x, int y)
+{
+    return (x >= 0) && (y >= 0) && (x < (int)s_logo_w[p]) && (y < LOGO_H) && (((s_logo[p][y] >> x) & 1U) != 0U);
+}
+
 static void draw_title(sm_game_t *g)
 {
     const uint32_t t = g->now - g->screen_ms;
     for (unsigned p = 0U; p < LOGO_PARTS; ++p)
     {
         const bool top = p < LOGO_TOP_PARTS;
-        const uint32_t at = s_title_ms[top ? (p / 3U) : 2U];   /* BEA, CON, BUDDIES */
-        if (t < at)
-        {
-            continue;
-        }
-        const int x0 = (int)s_logo_x[p];
-        const int w = (int)s_logo_w[p];
-        /* a signal going by pushes the words apart: BEACON up, BUDDIES down */
-        const int knock = wave_knock(t, x0 + (w / 2));
-        const int lift = top ? (pop_lift(t - at) + ((p == LOGO_O) ? 0 : knock)) : (hop_lift(t - at) - ((knock + 1) / 2));
-        const int y0 = (top ? TITLE_TOP_Y : TITLE_BOT_Y) - lift;
+        const uint32_t at = s_title[top ? (p / 3U) : (p - 4U)].at;   /* BEA, CON, then B U D D I E S one by one */
+        const bool lit = t >= at;
+        const int hop = (!top && lit && ((t - at) < 70U)) ? 1 : 0;
         for (int y = 0; y < LOGO_H; ++y)
         {
-            for (int x = 0; x < w; ++x)
+            for (int x = 0; x < (int)s_logo_w[p]; ++x)
             {
-                if (((s_logo[p][y] >> x) & 1U) != 0U)
+                /* an empty letter is just its edge: a dot with a dark one anywhere beside it */
+                bool edge = false;
+                for (int k = 0; (k < 9) && !lit && !edge; ++k)
                 {
-                    px(g, x0 + x, y0 + y, C_WHITE);
+                    edge = !logo_on(p, x + (k % 3) - 1, y + (k / 3) - 1);
+                }
+                if (logo_on(p, x, y) && (lit || edge))
+                {
+                    px(g, (int)s_logo_x[p] + x, ((top ? TITLE_TOP_Y : TITLE_BOT_Y) + y) - hop, C_WHITE);
                 }
             }
         }
-        if (p == LOGO_O)
-        {
-            /* each signal starts as a ring spreading across the eye */
-            int ring = 0;
-            for (unsigned k = 0U; k < PULSES; ++k)
-            {
-                const int age = pulse_age(t, k);
-                ring = ((age >= 0) && (age < (int)PULSE_GROW_MS)) ? (5 + ((age * 6) / (int)PULSE_GROW_MS)) : ring;
-            }
-            const sm_eye_t s = eye_big(t);
-            draw_eye_big(g, lift, &s, ring);
-        }
-        else if ((p == LOGO_D1) || (p == LOGO_D2))
-        {
-            draw_eye_small(g, t, x0 + 9, y0 + 7);
-        }
     }
-    draw_wave(g, t);
-    if (t < TITLE_DONE_MS)
-    {
-        return;
-    }
-    if ((((t - TITLE_DONE_MS) / 500U) & 1U) == 0U)
+    draw_glass(g, t);
+    if ((t >= TITLE_DONE_MS) && ((((t - TITLE_DONE_MS) / 500U) & 1U) == 0U))
     {
         /* the A button and START HUNT, centred together */
         const int bw = (2 * TITLE_BTN_R) + 1;
@@ -1723,6 +1443,16 @@ static void draw_title(sm_game_t *g)
         const int x0 = (SM_W - w) / 2;
         title_a_button(g, x0 + TITLE_BTN_R, TITLE_START_Y + 2);
         (void)text(g, x0 + bw + TITLE_BTN_GAP, TITLE_START_Y, "START HUNT", F_SMALL, C_WHITE);
+    }
+    for (int y = 0; y < SM_H; ++y)
+    {
+        for (int x = 0; x < SM_W; ++x)
+        {
+            if ((x < 4) || (x >= (SM_W - 4)) || (y < 4) || (y >= (SM_H - 4)))
+            {
+                px(g, x, y, C_BLACK);   /* nothing else gets near the border */
+            }
+        }
     }
 }
 
