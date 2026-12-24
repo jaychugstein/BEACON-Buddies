@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <math.h>
 /* anything drawn into the frame or the gap inside it is a mistake: count it before it's wiped */
 #define SM_BORDER_CHECK
 static int border_hits = 0;
@@ -15,6 +16,8 @@ static void sm_border_check_(const void *gp);
 /* most tests start past the question about flashing, with the lights on */
 static void past_ask(sm_game_t *g, const sm_save_t *s, uint32_t seed, uint32_t now) { sm_init(g, s, seed, now); if (g->screen == SC_ASK) { g->save.lights = LT_MEDIUM; g->screen = SC_TITLE; } }
 #define sm_init past_ask
+/* tips the POOM this many degrees, right side down (0.9.9: the dot in step 1 of a catch) */
+static void tilt_to(sm_game_t *g, float deg) { const float d[3] = {-1000.0f * sinf(deg * 0.0174533f), 0.0f, 1000.0f * cosf(deg * 0.0174533f)}; sm_tilt(g, d); }
 /* the unpacked art must match the original art exactly, pixel for pixel */
 #define sm_sprite full_sprite
 #define sm_shape full_shape
@@ -158,6 +161,7 @@ static int catch_target(const char *where)
     tick(700, where);
     press(SM_BTN_A, where);
     if (G.screen == SC_SWAP) { tick(600, where); press(SM_BTN_A, where); }
+    for (int i = 0; i < 10 && G.screen == SC_DONE; ++i) { tick(1500, where); press(SM_BTN_A, where); }   /* a milestone on the way */
     return G.screen == SC_RADAR;
 }
 
@@ -376,21 +380,25 @@ int main(void)
         expect(holds_beast(&G, 777, SM_BUZZBY) == holds_beast(&G, 777, SM_BUZZBY), "same gadget, same answer");
     }
     {
-        /* difficulty climbs with rarity on every count, and the presses a second you need rise too */
+        /* difficulty climbs with rarity on every count, and the presses a second you need rise too,
+           but even a legend is fair (0.9.9) */
         float prev_need = 0.0f;
         for (int r = 0; r < SM_RARITIES; ++r)
         {
             const float need = (90.0f / ((float)s_mash_ms[r] / 1000.0f) + s_drain[r]) / s_press_add[r];
-            printf("rarity %d: hold still %.1f s, mash %.1f presses a second for %.0f s, %.0f s to reach it, nerves x%.1f, level %d+\n", r,
-                   (s_sense_ms[r] + s_analyze_ms[r]) / 1000.0f, need, s_mash_ms[r] / 1000.0f, s_patience_ms[r] / 1000.0f, s_skittish[r], s_level_base[r]);
+            printf("rarity %d: hold steady %.1f s (circle %.0f degrees, wriggle %.2f, out %.1f s), mash %.1f presses a second for %.0f s, %.0f s to reach it, level %d+\n", r,
+                   (s_sense_ms[r] + s_analyze_ms[r]) / 1000.0f, s_aim_room[r], s_aim_wriggle[r], s_aim_out_s[r], need, s_mash_ms[r] / 1000.0f, s_patience_ms[r] / 1000.0f, s_level_base[r]);
             if (r > 0)
             {
                 expect(s_sense_ms[r] > s_sense_ms[r - 1] && s_analyze_ms[r] > s_analyze_ms[r - 1], "rarer: longer to sense and analyze");
-                expect(s_skittish[r] > s_skittish[r - 1] && s_press_add[r] < s_press_add[r - 1] && s_drain[r] > s_drain[r - 1], "rarer: more nervous, each press worth less, drains faster");
+                expect(s_aim_room[r] < s_aim_room[r - 1] && s_aim_wriggle[r] > s_aim_wriggle[r - 1] && s_aim_out_s[r] < s_aim_out_s[r - 1], "rarer: smaller circle, wriggles more, runs sooner");
+                expect(s_press_add[r] < s_press_add[r - 1] && s_drain[r] > s_drain[r - 1], "rarer: each press worth less, drains faster");
                 expect(need > prev_need + 0.2f, "rarer: more presses a second needed");
                 expect(s_patience_ms[r] < s_patience_ms[r - 1] && s_level_base[r] > s_level_base[r - 1], "rarer: waits less, starts at a higher level");
             }
-            expect(need < 5.0f, "even a legend can be caught by steady pressing");
+            expect(need < 2.6f, "even a legend can be caught tapping under 3 a second");
+            expect(s_sense_ms[r] + s_analyze_ms[r] <= 7000U, "the steady part is short");
+            expect(s_aim_room[r] >= 6.0f, "the circle is never too small to hold");
             expect(s_patience_ms[r] >= 45000U, "time to walk up to it");
             prev_need = need;
         }
@@ -415,9 +423,10 @@ int main(void)
     press(SM_BTN_B, "menu"); press(SM_BTN_DOWN, "menu"); press(SM_BTN_DOWN, "menu"); press(SM_BTN_A, "help");
     for (int i = 0; i < HELP_PAGES; ++i) { char nm[16]; expect(G.screen == SC_HELP && G.help_page == i, "every help page is in the menu"); tick(100, "help"); if (i > 2) { snprintf(nm, 16, "02_help%d", i + 1); dump(nm); } press(SM_BTN_A, "help"); }
     expect(G.screen == SC_RADAR, "after the last page comes radar");
-    /* the hold-still test, live */
-    go(&G, SC_HELP); G.help_page = HELP_TRY; { const uint8_t h0 = G.save.hand; const bool im = G.imu_ok; const float mv[4] = {2.5f, 7.0f, 13.0f, 60.0f};
-      for (int k = 0; k < 4; ++k) { for (int i = 0; i < 12; ++i) { sm_motion(&G, mv[k]); tick(50, "try"); } expect(try_level(&G) == k, "the test says how still you are"); char nm[20]; snprintf(nm, 20, "02_try_%d", k); dump(nm); }
+    /* the hold-steady test, live: the practice dot */
+    go(&G, SC_HELP); G.help_page = HELP_TRY; { const uint8_t h0 = G.save.hand; const bool im = G.imu_ok; const float deg[4] = {2.0f, 7.0f, 13.0f, 25.0f};
+      for (int k = 0; k < 4; ++k) { G.aim_set = false; tilt_to(&G, 0.0f); tick(50, "try"); tilt_to(&G, deg[k]); tick(50, "try"); tick(50, "try"); expect(try_level(&G) == k, "the test shows how far the dot is out"); char nm[20]; snprintf(nm, 20, "02_try_%d", k); dump(nm); }
+      tilt_to(&G, 0.0f); for (int i = 0; i < 12; ++i) tick(50, "try");
       G.imu_ok = false; tick(50, "try"); dump("02_try_nochip"); G.imu_ok = im; G.save.hand = h0; for (int i = 0; i < 40; ++i) { sm_motion(&G, 0.0f); tick(50, "try"); }
       expect(G.save.hand >= 25U && G.save.hand <= 40U, "it learns, within limits"); G.save.hand = h0; } go(&G, SC_RADAR);
     tick(400, "radar"); dump("03_radar_listening");
@@ -449,18 +458,28 @@ int main(void)
         expect(G.focus_radio != SM_RADIO_NONE, "radio focus when close");
         press(SM_BTN_A, "enc"); expect(G.screen == SC_ENCOUNTER, "encounter starts");
         expect(G.enc_phase == PH_SENSE, "starts by sensing");
-        tick(3000, "enc"); dump("07_sense");
-        expect(G.enc_phase == PH_SENSE, "still sensing after 3 s");
-        /* a wobble makes it nervous, and progress stops */
+        tilt_to(&G, 0.0f); tick(1200, "enc"); tilt_to(&G, 3.0f); tick(300, "enc"); dump("07_sense");
+        expect(G.enc_phase == PH_SENSE && !G.aim_out, "step 1: the dot a little off, still in");
+        /* A too soon: a kind "not yet", nothing lost */
+        press(SM_BTN_A, "enc"); tick(100, "enc"); dump("07c_sense_not_yet");
+        expect(G.screen == SC_ENCOUNTER && G.enc_nag_ms != 0U, "A too soon says not yet");
+        /* B once only asks */
+        press(SM_BTN_B, "enc"); tick(100, "enc"); dump("07d_sense_b_once");
+        expect(G.screen == SC_ENCOUNTER, "one press of B doesn't run away");
+        tick(2600, "enc");
+        /* tipped right out: the dot leaves the circle, it gets scared, and progress stops */
+        tilt_to(&G, 0.0f); G.aim_set = false; G.enc_phase = PH_SENSE; G.enc_lock = 0.2f; tick(50, "enc");
         const float before = G.enc_lock;
-        for (int i = 0; i < 15; ++i) { sm_motion(&G, 12.0f); tick(50, "enc"); }
+        tilt_to(&G, 16.0f);
+        for (int i = 0; i < 15; ++i) { tick(50, "enc"); }
         dump("07b_sense_moving");
-        expect(G.enc_spook > 0.05f && G.enc_spook < 1.0f && G.enc_lock <= before + 0.03f, "wobble: nervous, no progress");
+        expect(G.aim_out && G.enc_spook > 0.05f && G.enc_spook < 1.0f && G.enc_lock <= before + 0.03f, "out of the circle: scared, no progress");
         uint32_t t0 = G.now;
+        tilt_to(&G, 0.0f);
         for (int i = 0; i < 1000 && G.enc_phase == PH_SENSE; ++i) { sm_motion(&G, 1.0f); tick(50, "enc"); }
-        expect(G.enc_phase == PH_ANALYZE, "sensing done when still");
+        expect(G.enc_phase == PH_ANALYZE, "sensing done when the dot's back in");
         const uint32_t sense_left = G.now - t0;
-        expect(sense_left >= 5000U, "sensing takes a while");
+        expect(sense_left >= 1000U && sense_left <= 4500U, "sensing takes a moment, not long");
         tick(1000, "enc"); dump("08_analyze");
         for (int i = 0; i < 200 && !G.enc_revealed; ++i) { sm_motion(&G, 1.0f); tick(50, "enc"); }
         dump("08b_analyze_rarity");
@@ -503,22 +522,19 @@ int main(void)
     wait_target(400000, "radar");
     expect(catch_target("c3"), "third catch at house A");
     tick(2000, "radar");
-    expect(G.place_quiet, "house A goes quiet after 3");
+    expect(!G.place_quiet, "house A never goes quiet: catch all you can find (0.9.9)");
     expect(place_find(&G, 900009U) == NULL, "the neighbour's router isn't counted");
     {
-        /* only things that stay put are about: nothing, however long you wait */
+        /* only things that stay put are about: a 4th and 5th still turn up at home */
         const int keepbg = nbg; static struct { uint32_t id; int type, radio, rssi; } keep[MAXBG];
         memcpy(keep, bg, sizeof bg);
         int w = 0; for (int k = 0; k < nbg; ++k) if (!on_the_move((uint8_t)bg[k].type)) bg[w++] = bg[k];
         nbg = w;
-        tick(400000, "radar");
-        expect(!targets_live(), "a quiet spot gives nothing from things that stay put, however long you wait");
-        dump("12_radar_quiet");
-        /* someone walks by with their phone and earbuds */
-        for (int k = 0; k < 12; ++k) bg_add(7000U + (uint32_t)k, (k & 1) ? SM_BUZZBY : SM_PODLING, SM_RADIO_BLE, -55);
+        for (int k = 0; k < 4; ++k) bg_add(holder(8100U + (uint32_t)k * 977U, SM_FRIDGET + k), SM_FRIDGET + k, s_types[SM_FRIDGET + k].radio, -60);
         wait_target(400000, "radar");
-        expect(targets_live() && on_the_move(G.spot[G.target].type), "a passer-by still turns up at a quiet spot");
-        drop_target(&G); wait_next(&G, SM_GAP_MIN, SM_GAP_MAX);
+        expect(targets_live(), "a 4th buddy at the same house");
+        expect(catch_target("c4"), "fourth catch at house A");
+        expect(!G.place_quiet, "still not quiet after 4");
         memcpy(bg, keep, sizeof bg); nbg = keepbg;
         tick(100, "radar");
     }
@@ -533,11 +549,7 @@ int main(void)
     expect(G.place_id == routerB && !G.place_quiet, "house B is a fresh spot");
     wait_target(400000, "radar");
     expect(catch_target("b1"), "catch at house B");
-    /* rest: after 10 more catches, house A wakes again */
-    sm_place_t *pa = place_find(&G, routerA);
-    expect(pa != NULL && pa->caught == 3 && pa->rest_until == 13, "house A rests until 13 caught in all");
-    G.save.total = 13;
-    expect(!place_is_quiet(&G, routerA), "house A wakes after 10 more");
+    expect(!place_is_quiet(&G, routerA), "house A is never quiet");
 
     /* a miss: it gets away, then a 1-3 minute wait */
     wait_target(400000, "radar");
@@ -546,8 +558,10 @@ int main(void)
         const uint32_t id = G.target_id; const int type = G.spot[G.target].type, radio = G.spot[G.target].radio;
         for (int i = 0; i < 10; ++i) { sight(id, type, radio, -40); tick(200, "radar"); }
         press(SM_BTN_A, "enc"); tick(1000, "enc");
+        tilt_to(&G, 40.0f);
         for (int i = 0; i < 400 && G.screen == SC_ENCOUNTER; ++i) { sm_motion(&G, 60.0f); tick(50, "enc"); }
-        expect(G.screen == SC_FLED && G.enc_scared && !G.enc_revealed, "a jolt while sensing scares it away");
+        tilt_to(&G, 0.0f);
+        expect(G.screen == SC_FLED && G.enc_scared && !G.enc_revealed, "the dot kept out of the circle scares it away");
         tick(250, "fled"); dump("14_fled"); tick(750, "fled"); dump("14b_fled_later");
         press(SM_BTN_A, "radar");
         tick(50000, "radar");
@@ -645,8 +659,8 @@ int main(void)
     /* rarer ones take longer and are harder */
     for (int r = 1; r < SM_RARITIES; ++r)
         expect(s_sense_ms[r] > s_sense_ms[r - 1] && s_analyze_ms[r] > s_analyze_ms[r - 1] && s_mash_ms[r] > s_mash_ms[r - 1] &&
-               s_press_add[r] < s_press_add[r - 1] && s_drain[r] > s_drain[r - 1] && s_skittish[r] > s_skittish[r - 1], "rarer is slower and harder");
-    expect(s_sense_ms[0] >= 10000U, "at least 10 s of staying still");
+               s_press_add[r] < s_press_add[r - 1] && s_drain[r] > s_drain[r - 1] && s_aim_room[r] < s_aim_room[r - 1], "rarer is slower and harder");
+    expect(s_sense_ms[0] >= 2000U, "step 1 is more than a blink");
 
     /* patience: rarer ones wander off sooner, and get restless first */
     expect(s_patience_ms[SM_COMMON] >= 110000U && s_patience_ms[SM_LEGEND] >= 45000U && s_patience_ms[SM_LEGEND] <= 55000U, "common waits about 2 minutes, legend under a minute");
@@ -906,15 +920,14 @@ int main(void)
             int t = 0; while (s_types[t].rarity != r) t++;
             G.spot[0].used = true; G.spot[0].id = 777U; G.spot[0].type = (uint8_t)t;
             G.enc_type = (uint8_t)t; G.enc_id = 777U; G.enc_rarity = (uint8_t)r;
-            const uint32_t ideal = (uint32_t)s_sense_ms[r] + s_analyze_ms[r];
             /* best: right next to it, never nervous, done at once, bar full in a second */
-            G.enc_rssi = -90.0f; G.spot[0].ema = -30.0f; G.enc_hold_ms = ideal; G.enc_spook_peak = 0.0f; G.enc_phase_ms = G.now - 1000U;
+            G.enc_rssi = -90.0f; G.spot[0].ema = -30.0f; G.enc_dev_sum = 0.0f; G.enc_dev_s = 5.0f; G.enc_spook_peak = 0.0f; G.enc_phase_ms = G.now - 1000U;
             score_catch(&G); const unsigned best = G.enc_level;
             /* worst: barely heard, slow and nervous, filled at the last moment */
-            G.enc_rssi = G.spot[0].ema = (float)s_types[t].catch_rssi; G.enc_hold_ms = 4U * ideal; G.enc_spook_peak = 0.9f; G.enc_phase_ms = G.now - s_mash_ms[r];
+            G.enc_rssi = G.spot[0].ema = (float)s_types[t].catch_rssi; G.enc_dev_sum = 50.0f; G.enc_dev_s = 5.0f; G.enc_spook_peak = 0.9f; G.enc_phase_ms = G.now - s_mash_ms[r];
             score_catch(&G); const unsigned worst = G.enc_level;
             /* in between */
-            G.enc_rssi = G.spot[0].ema = ((float)s_types[t].catch_rssi - 40.0f) / 2.0f; G.enc_hold_ms = ideal; G.enc_spook_peak = 0.5f; G.enc_phase_ms = G.now - (uint32_t)(s_mash_ms[r] * 0.7f);
+            G.enc_rssi = G.spot[0].ema = ((float)s_types[t].catch_rssi - 40.0f) / 2.0f; G.enc_dev_sum = 2.5f; G.enc_dev_s = 5.0f; G.enc_spook_peak = 0.5f; G.enc_phase_ms = G.now - (uint32_t)(s_mash_ms[r] * 0.7f);
             score_catch(&G); const unsigned mid = G.enc_level;
             printf("%-8s levels: worst %u, middling %u, best %u\n", s_rarity_name[r], worst, mid, best);
             expect(worst == s_level_base[r] && best == s_level_base[r] + 30U && mid > worst && mid < best, "level range");
@@ -931,7 +944,7 @@ int main(void)
         static sm_carry_t C;
         sm_init(&T, NULL, 7U, 1000U);
         const uint32_t first_wait = T.next_ms;
-        expect((first_wait - 1000U) >= 20000U && (first_wait - 1000U) <= 40000U, "first beast waits 20 to 40 s");
+        expect((first_wait - 1000U) == 10000U || (first_wait - 1000U) == 15000U || (first_wait - 1000U) == 18000U, "first buddy waits 10, 15 or 18 s after the radar is reached");
         T.now = 5000U;
         T.next_ms = 5000U + 150000U;   /* as if one just got away: 2.5 min to the next */
         sm_sighting_t sg = {0xABCDEF01U, SM_ROUTLET, SM_RADIO_WIFI, 6, -50};

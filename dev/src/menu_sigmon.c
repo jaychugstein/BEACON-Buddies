@@ -864,6 +864,7 @@ static float motion_(sm_game_t *g, bool working)
     const float turn[3] = {d.angular_rate_mdps[0] / 1000.0f, d.angular_rate_mdps[1] / 1000.0f, d.angular_rate_mdps[2] / 1000.0f};
     const float m = sm_steady(&s_steady, d.acceleration_mg, turn);
     g->on_table = s_steady.table;
+    sm_tilt(g, s_steady.lp);   /* which way is down, for the dot in step 1 of a catch */
     return m;
 }
 

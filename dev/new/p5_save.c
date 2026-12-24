@@ -390,6 +390,152 @@ static uint32_t rnd(sm_game_t *g)
     return g->rng;
 }
 
+/* ---- holding steady (0.9.9) ----
+   Step 1 of a catch is a dot you keep in a circle. The dot rolls the way you tip the POOM, like a
+   marble, measured from the way you were holding it when the step began. Only real tipping moves it:
+   which way is down is smoothed, so footsteps, a bouncy walk and button presses hardly show, and
+   "the way you were holding it" slowly follows you, so carrying it along in front of you is fine.
+   Swinging it about is not. Rarer buddies wriggle and push the dot about, and you tip it back. */
+#define AIM_FOLLOW_S (3.0f)     /* the way you hold it catches up with you over about this long */
+#define AIM_RING (19)           /* pixels from the middle to the inside of the circle */
+#define AIM_MOST (22)           /* the dot never goes further out than this */
+#define AIM_DEG (57.2958f)
+
+static float sm_sqrtf(float v)
+{
+    if (v <= 0.0f)
+    {
+        return 0.0f;
+    }
+    float x = (v > 1.0f) ? v : 1.0f;
+    for (int i = 0; i < 20; ++i)
+    {
+        x = 0.5f * (x + v / x);
+    }
+    return x;
+}
+
+static float dot3(const float a[3], const float b[3])
+{
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+static void unit3(float v[3])
+{
+    const float n = sm_sqrtf(dot3(v, v));
+    if (n < 0.001f)
+    {
+        v[0] = 0.0f;
+        v[1] = 0.0f;
+        v[2] = 1.0f;
+        return;
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        v[k] /= n;
+    }
+}
+
+void sm_tilt(sm_game_t *g, const float down_mg[3])
+{
+    for (int k = 0; k < 3; ++k)
+    {
+        g->grav[k] = down_mg[k];
+    }
+    g->tilt_ok = dot3(down_mg, down_mg) > (300.0f * 300.0f);   /* it's reading something like gravity */
+}
+
+/* starts the steady step afresh: the dot in the middle, the way you hold it now */
+static void aim_start(sm_game_t *g)
+{
+    g->aim_set = false;
+    g->aim_x = 0.0f;
+    g->aim_y = 0.0f;
+    g->aim_wx = 0.0f;
+    g->aim_wy = 0.0f;
+    g->aim_tx = 0.0f;
+    g->aim_ty = 0.0f;
+    g->aim_w_ms = g->now;
+    g->aim_out = false;
+}
+
+/* where the dot is. middle: keep it in the middle and take the way you hold it now as the start */
+static void aim_step(sm_game_t *g, float dt, uint8_t rar, bool middle)
+{
+    if (!g->imu_ok || !g->tilt_ok)
+    {
+        g->aim_x = 0.0f;   /* nothing to go by: the dot stays put */
+        g->aim_y = 0.0f;
+        return;
+    }
+    float v[3] = {g->grav[0], g->grav[1], g->grav[2]};
+    unit3(v);
+    const float k = middle ? 1.0f : sm_clampf(dt / AIM_FOLLOW_S, 0.0f, 1.0f);
+    for (int i = 0; i < 3; ++i)
+    {
+        g->aim_ref[i] = g->aim_set ? (g->aim_ref[i] + (v[i] - g->aim_ref[i]) * k) : v[i];
+    }
+    g->aim_set = true;
+    unit3(g->aim_ref);
+    /* two directions square to the way you hold it: across the screen and up it */
+    float ax[3] = {1.0f, 0.0f, 0.0f};
+    if ((g->aim_ref[0] > 0.9f) || (g->aim_ref[0] < -0.9f))
+    {
+        ax[0] = 0.0f;   /* held on its side: go by the other edge */
+        ax[1] = 1.0f;
+    }
+    const float d = dot3(ax, g->aim_ref);
+    float u[3] = {ax[0] - d * g->aim_ref[0], ax[1] - d * g->aim_ref[1], ax[2] - d * g->aim_ref[2]};
+    unit3(u);
+    const float w[3] = {u[1] * g->aim_ref[2] - u[2] * g->aim_ref[1], u[2] * g->aim_ref[0] - u[0] * g->aim_ref[2],
+                        u[0] * g->aim_ref[1] - u[1] * g->aim_ref[0]};
+    /* tip the right side down and the dot rolls right; tip the top down and it rolls up */
+    const float x = -dot3(v, u) * AIM_DEG;
+    const float y = -dot3(v, w) * AIM_DEG;
+    /* the buddy wriggling: every so often it pushes somewhere new, and the push eases over */
+    const float amp = s_aim_wriggle[(rar < SM_RARITIES) ? rar : 0U] * s_aim_room[(rar < SM_RARITIES) ? rar : 0U];
+    if (middle || (amp <= 0.0f))
+    {
+        g->aim_tx = 0.0f;
+        g->aim_ty = 0.0f;
+        g->aim_w_ms = g->now;
+    }
+    else if ((g->now - g->aim_w_ms) >= 1400U)
+    {
+        g->aim_w_ms = g->now;
+        g->aim_tx = amp * ((float)(int)(rnd(g) % 201U) - 100.0f) / 100.0f;
+        g->aim_ty = amp * ((float)(int)(rnd(g) % 201U) - 100.0f) / 100.0f;
+    }
+    const float e = sm_clampf(dt * 3.0f, 0.0f, 1.0f);
+    g->aim_wx += (g->aim_tx - g->aim_wx) * e;
+    g->aim_wy += (g->aim_ty - g->aim_wy) * e;
+    g->aim_x = middle ? 0.0f : (x + g->aim_wx);
+    g->aim_y = middle ? 0.0f : (y + g->aim_wy);
+}
+
+/* how far out the dot is: 1 = on the circle */
+static float aim_far(const sm_game_t *g, uint8_t rar)
+{
+    const float room = s_aim_room[(rar < SM_RARITIES) ? rar : 0U];
+    return sm_sqrtf(g->aim_x * g->aim_x + g->aim_y * g->aim_y) / room;
+}
+
+/* where to draw the dot, in pixels from the middle */
+static void aim_px(const sm_game_t *g, uint8_t rar, int *x, int *y)
+{
+    const float room = s_aim_room[(rar < SM_RARITIES) ? rar : 0U];
+    float px = g->aim_x * (float)AIM_RING / room, py = g->aim_y * (float)AIM_RING / room;
+    const float r = sm_sqrtf(px * px + py * py);
+    if (r > (float)AIM_MOST)
+    {
+        px = px * (float)AIM_MOST / r;
+        py = py * (float)AIM_MOST / r;
+    }
+    *x = (int)((px < 0.0f) ? (px - 0.5f) : (px + 0.5f));
+    *y = (int)((py < 0.0f) ? (py - 0.5f) : (py + 0.5f));
+}
+
+
 /* the next beast may turn up somewhere between lo and hi from now */
 static void wait_next(sm_game_t *g, uint32_t lo, uint32_t hi)
 {
@@ -467,27 +613,20 @@ static sm_place_t *place_find(sm_game_t *g, uint32_t id)
     return 0;
 }
 
+/* 0.9.9: a spot never goes quiet any more, so you can catch everything in your house. (It used to
+   rest after 3 catches.) Each kind still turns up once per spot, so your own phone, which keeps
+   changing its address, can't be caught over and over. */
 static bool place_is_quiet(sm_game_t *g, uint32_t id)
 {
-    sm_place_t *p = place_find(g, id);
-    if ((p == 0) || (p->caught < SM_PLACE_MAX))
-    {
-        return false;
-    }
-    if (g->save.total >= (uint32_t)p->rest_until)
-    {
-        p->caught = 0U;   /* rested: it can give up buddies again */
-        g->save_dirty = true;
-        return false;
-    }
-    return true;
+    (void)g;
+    (void)id;
+    return false;
 }
 
 /* is this place still holding something back: resting, or kinds it has already given? */
 static bool place_busy(const sm_game_t *g, const sm_place_t *p)
 {
-    return (p->id != 0U) && (((p->caught >= SM_PLACE_MAX) && (g->save.total < (uint32_t)p->rest_until)) ||
-                             (g->save.total < p->kinds_until));
+    return (p->id != 0U) && (g->save.total < p->kinds_until);
 }
 
 /* the place with this id, remembered from now on if it's new. It takes the oldest spare place: one
@@ -543,15 +682,11 @@ static void place_count(sm_game_t *g, uint32_t id)
         return;
     }
     sm_place_t *p = place_get(g, id);
-    if (p->caught < SM_PLACE_MAX)
+    if (p->caught < 255U)
     {
-        p->caught++;
+        p->caught++;   /* just counted now: it no longer makes the spot go quiet */
     }
-    if (p->caught >= SM_PLACE_MAX)
-    {
-        const uint32_t until = g->save.total + SM_PLACE_REST;
-        p->rest_until = (uint16_t)((until < 65535U) ? until : 65535U);
-    }
+    p->rest_until = 0U;
     g->save_dirty = true;
 }
 
@@ -669,6 +804,8 @@ void sm_sight(sm_game_t *g, const sm_sighting_t *in)
     s->last_ms = g->now;
     s->retry_ms = keep_retry;
     s->seen_ms = g->now;
+    g->arrive_ms = g->now;   /* somebody new on the air */
+    g->arrive_radio = in->radio;
 }
 
 /* how still you usually hold it, kept in sensible limits */
@@ -678,11 +815,6 @@ static float hand_of(const sm_game_t *g)
 }
 
 /* over this counts as moving, for a buddy of this rarity */
-static float calm_line(const sm_game_t *g, uint8_t rar)
-{
-    return hand_of(g) * s_calm_times[(rar < SM_RARITIES) ? rar : 0U];
-}
-
 void sm_motion(sm_game_t *g, float shake)
 {
     g->shake_raw = shake;
@@ -1462,19 +1594,19 @@ static void draw_title(sm_game_t *g)
 #define HELP_TRY (3)     /* a live test of how still you are */
 #define HELP_FIRST (4)   /* someone new sees just these; the rest are in the menu */
 static const char *const s_help_title[HELP_PAGES] = {
-    "THE GOAL", "FINDING", "CATCHING", "TRY IT: HOLD STILL", "THE LIGHTS", "HOW RARE", "ITS VALUE", "ONE OF EACH", "BIG AND MEGA", "HOW OFTEN", "THE RADIOS", "GOOD TO KNOW",
+    "THE GOAL", "FINDING", "CATCHING", "TRY IT: HOLD STEADY", "THE LIGHTS", "HOW RARE", "ITS VALUE", "ONE OF EACH", "BIG AND MEGA", "HOW OFTEN", "THE RADIOS", "GOOD TO KNOW",
 };
 static const char *const s_help[HELP_PAGES] = {
     "GADGETS ALL AROUND YOU SEND OUT SIGNALS, AND SOME HAVE A BUDDY HIDING INSIDE OF THEM. THERE ARE 111 BUDDIES TO FIND.",
     "WAIT FOR A BUDDY TO POP UP! THE RADAR SHOWS HOW CLOSE IT IS, NOT WHICH WAY. WARMER & COLDER TELL YOU IF YOU'RE ON TRACK.",
-    "WHEN IT SAYS CATCH IT, PRESS A. HOLD STILL WHILE IT SCANS OR IT GETS SCARED AND RUNS. THEN MASH A! MOVE ALL YOU LIKE.",
-    "HOLD IT LIKE YOU WILL FOR A CATCH. KEEP THE BAR LOW!",
+    "PRESS A WHEN IT SAYS CATCH IT. STEP 1: TIP THE POOM TO KEEP THE DOT IN THE CIRCLE. STEP 2: GET READY. STEP 3: MASH A! WALKING IS FINE.",
+    "TIP THE POOM TO MOVE THE DOT. KEEP IT IN THE CIRCLE!",
     "BLUE TO RED: CLOSER. WHITE FLASH: PRESS A. AMBER BLINK: LEAVING SOON. RED: IT'S SCARED. THE MENU CAN DIM THEM OR STOP ALL FLASHING.",
     "A BUDDY'S LIGHTS SHOW HOW RARE IT IS. GREEN: COMMON. BLUE: UNCOMMON. PURPLE: RARE. ORANGE: EPIC. GOLD: LEGEND.",
-    "GET CLOSE, STAY STILL AND MASH FAST FOR MORE VALUE. RARE ONES GET EXTRA. 50 IS THE MOST. ON A TABLE, STEADY ONLY EARNS HALF.",
+    "GET CLOSE, HOLD STEADY AND MASH FAST FOR MORE VALUE. RARE ONES GET EXTRA. 50 IS THE MOST. ON A TABLE, STEADY ONLY EARNS HALF.",
     "YOU KEEP ONE OF EACH KIND. CATCH ANOTHER AND YOU SEE BOTH, THEN KEEP YOURS OR SWAP. SWAP AND THE OLD ONE IS GONE.",
     "EVERY 8 TO 12 CATCHES, ONE OF YOUR BUDDIES GROWS. IT COULD BE ANY OF THEM! FIRST IT GETS BIG. IF IT GROWS AGAIN, IT GOES MEGA.",
-    "ONE BUDDY AT A TIME, 1 TO 3 MINUTES APART. RARE ONES LEAVE SOONER. A SPOT GIVES 3, THEN RESTS UNTIL YOU CATCH 10 MORE.",
+    "ONE BUDDY AT A TIME, 1 TO 3 MINUTES APART. RARE ONES LEAVE SOONER. CATCH ALL YOU CAN FIND! EACH KIND TURNS UP ONCE A SPOT.",
     "THE POOM LISTENS TO 3 RADIOS IN TURN. WI-FI: ROUTERS AND HOME GADGETS. BLUETOOTH: PHONES, WATCHES AND TAGS. ZIGBEE: SMART HOMES.",
     "ON THE RADAR, B OPENS THE MENU. IN \"MY BUDDIES\", UP NAMES ONE AND A EXPLAINS ITS GADGET. THE GAME ONLY LISTENS. IT NEVER CONNECTS.",
 };
@@ -1484,18 +1616,14 @@ static int help_pages(const sm_game_t *g)
     return (g->save.seen_help == 0U) ? HELP_FIRST : HELP_PAGES;
 }
 
-/* 0 rock steady (even a legend would stay), 1 steady enough for a common one, 2 too wobbly, 3 far too much */
+/* 0 rock steady, 1 in the circle, 2 just out, 3 far out (the circle is a common buddy's) */
 static int try_level(const sm_game_t *g)
 {
-    if (g->shake < calm_line(g, SM_LEGEND))
-    {
-        return 0;
-    }
-    return (g->shake < calm_line(g, SM_COMMON)) ? 1 : ((g->shake < SM_JOLT) ? 2 : 3);
+    const float far = aim_far(g, SM_COMMON);
+    return (far < 0.5f) ? 0 : ((far <= 1.0f) ? 1 : ((far < 1.6f) ? 2 : 3));
 }
 
-/* the live test: the bar is how much you're moving now, and the two marks are how still a legend and
-   a common buddy need you to be */
+/* the live test: the same dot and circle as step 1 of a catch, a little smaller */
 static void draw_try(sm_game_t *g)
 {
     if (!g->imu_ok)
@@ -1503,19 +1631,20 @@ static void draw_try(sm_game_t *g)
         text_wrap_mid(g, 5, 13, 54, 118, "THE MOTION CHIP ISN'T ANSWERING. YOU CAN STILL CATCH BUDDIES WITHOUT IT.", C_WHITE);
         return;
     }
-    (void)text_wrap(g, 5, 15, 118, s_help[HELP_TRY], C_WHITE);
-    const float full = calm_line(g, SM_COMMON) * 2.0f;
-    rect(g, 5, 33, 118, 7, C_WHITE);
-    fill(g, 7, 35, (int)(sm_clampf(g->shake / full, 0.0f, 1.0f) * 114.0f), 3, C_WHITE);
-    static const uint8_t mark[2] = {SM_LEGEND, SM_COMMON};
-    for (int k = 0; k < 2; ++k)
-    {
-        const int x = 7 + (int)(calm_line(g, mark[k]) / full * 114.0f);
-        vline(g, x, 30, 2, C_WHITE);
-        vline(g, x, 41, 2, C_WHITE);
-    }
-    static const char *const word[4] = {"ROCK STEADY!", "STEADY", "TOO WOBBLY", "WHOA!"};
-    text_c(g, 64, 45, word[try_level(g)], F_BIG, C_WHITE);
+    const int cx = 22, cy = 33, ring = 14;
+    const int lv = try_level(g);
+    circle(g, cx, cy, ring + 2, C_WHITE, lv >= 2);
+    int dx = 0, dy = 0;
+    aim_px(g, SM_COMMON, &dx, &dy);
+    dx = dx * ring / AIM_RING;
+    dy = dy * ring / AIM_RING;
+    fill(g, cx + dx - 3, cy + dy - 2, 7, 5, C_BLACK);   /* the same ball as in a catch */
+    fill(g, cx + dx - 2, cy + dy - 3, 5, 7, C_BLACK);
+    fill(g, cx + dx - 2, cy + dy - 1, 5, 3, C_WHITE);
+    fill(g, cx + dx - 1, cy + dy - 2, 3, 5, C_WHITE);
+    (void)text_wrap(g, 46, 15, 76, s_help[HELP_TRY], C_WHITE);
+    static const char *const word[4] = {"ROCK STEADY!", "STEADY", "TIP IT BACK", "WHOA!"};
+    text_c(g, 84, 44, word[lv], F_BIG, C_WHITE);
 }
 
 static void draw_help(sm_game_t *g)
@@ -1560,6 +1689,172 @@ static void found_text(const sm_game_t *g, char *b, int cap)
     (void)sm_cat_int(b, cap, n, SM_TYPES);
 }
 
+/* ---- the listening radar (0.9.8) ----
+   While nothing's about, the radar shows what it hears: every gadget heard in the last few seconds is
+   a speck. Louder ones sit nearer the middle. Which way a speck sits means nothing (the radar can't
+   tell), so each drifts slowly round at its own pace. Every so often a pulse spreads out from the
+   middle and the specks it passes answer it. A gadget heard for the first time pops in with a
+   sparkle. In the last few seconds before a buddy could turn up, the radar gets eager: it pulses
+   twice as fast and a box hops from speck to speck, checking each one. */
+#define SM_EAGER_MS (6000U)        /* the radar gets eager this long before a buddy could turn up */
+#define SM_SPECK_MS (6000U)        /* a gadget stays on the radar this long after it was last heard */
+#define SM_SPARKLE_MS (700U)       /* a newcomer's sparkle */
+
+static bool eager(const sm_game_t *g)
+{
+    if (target_ok(g) || g->place_quiet)
+    {
+        return false;
+    }
+    return (int32_t)(g->next_ms - g->now) < (int32_t)SM_EAGER_MS;   /* and once it's due: ONE COULD BE CLOSE */
+}
+
+static uint32_t idle_pulse_ms(const sm_game_t *g)
+{
+    if (g->place_quiet)
+    {
+        return 2U * SM_IDLE_PULSE_MS;
+    }
+    return eager(g) ? (SM_IDLE_PULSE_MS / 2U) : SM_IDLE_PULSE_MS;
+}
+
+/* how far the pulse ring has spread, or -1 between pulses */
+static int pulse_r(const sm_game_t *g)
+{
+    const uint32_t per = idle_pulse_ms(g);
+    const uint32_t ring_ms = (per > 1400U) ? 1100U : (per - 200U);
+    const uint32_t age = g->now - g->ping_ms;
+    if (age >= ring_ms)
+    {
+        return -1;
+    }
+    return 3 + (int)((age * 11U) / ring_ms);   /* 3 to 13, clear of the middle and the rim */
+}
+
+/* gadgets heard lately: all of them, the ones a speck is shown for */
+static bool speck_live(const sm_game_t *g, const sm_spot_t *s)
+{
+    return s->used && ((g->now - s->last_ms) < SM_SPECK_MS);
+}
+
+/* where a gadget's speck sits */
+static void speck_at(const sm_game_t *g, const sm_spot_t *s, int *x, int *y, int *r)
+{
+    const float lo = (s->radio == SM_RADIO_WIFI) ? SM_FLOOR_WIFI : ((s->radio == SM_RADIO_BLE) ? SM_FLOOR_BLE : SM_FLOOR_ZB);
+    const float k = sm_clampf((s->ema - lo) / (-40.0f - lo), 0.0f, 1.0f);
+    const int rr = 4 + (int)((1.0f - k) * 9.0f + 0.5f);       /* 4 (right here) to 13 (only just) */
+    const uint32_t pace = 450U + ((s->id >> 3) & 511U);       /* ms a step, 64 steps a turn */
+    const int step = (int)((g->now / pace) & 63U);
+    const int a = (int)((s->id ^ (s->id >> 16)) & 63U) + ((((s->id >> 12) & 1U) != 0U) ? step : -step);
+    *x = RADAR_X + (sm_cos(a) * rr) / 127;
+    *y = RADAR_Y + (sm_sin(a) * rr) / 127;
+    *r = rr;
+}
+
+/* the eager radar's box: which speck it's checking this pulse */
+static int eager_pick(const sm_game_t *g)
+{
+    int live[SM_SPOTS];
+    int n = 0;
+    for (int i = 0; i < SM_SPOTS; ++i)
+    {
+        if (speck_live(g, &g->spot[i]))
+        {
+            live[n++] = i;
+        }
+    }
+    if (n == 0)
+    {
+        return -1;
+    }
+    const uint32_t h = (g->ping_ms / 100U) * 2654435761U;
+    return live[(h >> 16) % (uint32_t)n];
+}
+
+static void draw_listen_radar(sm_game_t *g)
+{
+    /* you, in the middle */
+    fill(g, RADAR_X - 1, RADAR_Y - 1, 3, 3, C_WHITE);
+    /* everything inside keeps a pixel clear of the rim and of you */
+    apart_begin(g);
+    const int pr = pulse_r(g);
+    if (pr > 0)
+    {
+        circle(g, RADAR_X, RADAR_Y, pr, C_WHITE, true);
+    }
+    const int pick = eager(g) ? eager_pick(g) : -1;
+    for (int i = 0; i < SM_SPOTS; ++i)
+    {
+        const sm_spot_t *s = &g->spot[i];
+        if (!speck_live(g, s))
+        {
+            continue;
+        }
+        int x, y, r;
+        speck_at(g, s, &x, &y, &r);
+        const bool echo = (pr > 0) && (r >= pr - 1) && (r <= pr + 1);
+        px(g, x, y, C_WHITE);
+        if (echo)
+        {
+            /* the pulse reaches it: it answers */
+            px(g, x - 1, y, C_WHITE);
+            px(g, x + 1, y, C_WHITE);
+            px(g, x, y - 1, C_WHITE);
+            px(g, x, y + 1, C_WHITE);
+        }
+        if ((g->now - s->first_ms) < SM_SPARKLE_MS)
+        {
+            /* just turned up: a little sparkle */
+            px(g, x - 2, y, C_WHITE);
+            px(g, x + 2, y, C_WHITE);
+            px(g, x, y - 2, C_WHITE);
+            px(g, x, y + 2, C_WHITE);
+        }
+        if (i == pick)
+        {
+            /* checking this one: a dotted box round it, its dots marching */
+            const int c = (int)((g->now / 150U) & 1U);
+            for (int k = 0; k < 24; ++k)
+            {
+                if (((k + c) & 1) != 0)
+                {
+                    continue;
+                }
+                const int e = k / 6, o = k % 6;   /* side, then the way along it */
+                const int bx = (e == 0) ? (x - 3 + o) : ((e == 1) ? (x + 3) : ((e == 2) ? (x + 3 - o) : (x - 3)));
+                const int by = (e == 0) ? (y - 3) : ((e == 1) ? (y - 3 + o) : ((e == 2) ? (y + 3) : (y + 3 - o)));
+                px(g, bx, by, C_WHITE);
+            }
+        }
+    }
+    apart_end();
+}
+
+/* What it can hear right now, radio by radio: a label, a bar that grows with each gadget, and
+   how many. The radio it's listening on at this moment has a dot. */
+static void draw_heard(sm_game_t *g, int x, int y)
+{
+    static const char *const label[3] = {"WI-FI", "BT", "ZIGBEE"};   /* the same words as the top line */
+    char b[8];
+    for (int r = 0; r < 3; ++r)
+    {
+        const int ry = y + r * 7;
+        if ((g->radio_now == (uint8_t)r) && (((g->now / 400U) & 1U) == 0U))
+        {
+            fill(g, x - 4, ry + 2, 2, 2, C_WHITE);
+        }
+        (void)text(g, x, ry, label[r], F_SMALL, C_WHITE);
+        const int n = g->heard_n[r];
+        const int w = (n * 3 > 40) ? 40 : (n * 3);
+        if (w > 0)
+        {
+            fill(g, x + 26, ry + 1, w, 3, C_WHITE);
+        }
+        (void)sm_cat_int(b, 8, 0, n);
+        (void)text(g, x + 26 + w + ((w > 0) ? 3 : 0), ry, b, F_SMALL, C_WHITE);
+    }
+}
+
 static void draw_radar(sm_game_t *g)
 {
     char b[32];
@@ -1589,6 +1884,7 @@ static void draw_radar(sm_game_t *g)
     const bool note = (int32_t)(g->msg_until - g->now) > 0;   /* a short message is up, like GET CLOSER */
     if (!target_ok(g))
     {
+        draw_listen_radar(g);
         if (g->place_quiet)
         {
             /* this spot has given up its beasts for now */
@@ -1597,15 +1893,20 @@ static void draw_radar(sm_game_t *g)
         }
         else
         {
-            (void)text(g, px0, 18, "LISTENING", F_BIG, C_WHITE);
-            const int dots = (int)((g->now / 400U) % 4U);
-            for (int d = 0; (d < dots) && !note; ++d)
+            (void)text(g, px0, 16, "LISTENING", F_BIG, C_WHITE);
+            /* its dots fill in one by one, faster when it's eager */
+            const uint32_t dot_ms = eager(g) ? 200U : 400U;
+            const int dots = (int)((g->now / dot_ms) % 4U);
+            for (int d = 0; d < dots; ++d)
             {
-                fill(g, px0 + d * 4, 29, 2, 2, C_WHITE);
+                fill(g, px0 + text_w("LISTENING", F_BIG) + 3 + d * 4, 21, 2, 2, C_WHITE);
             }
             const bool soon = (int32_t)(g->now - g->next_ms) >= 0;
-            (void)text(g, px0, 36, note ? "" : (soon ? "ONE COULD BE" : "SEARCHING"), F_SMALL, C_WHITE);
-            (void)text(g, px0, 44, (soon && !note) ? "CLOSE. LOOK AROUND" : "", F_SMALL, C_WHITE);
+            if (!note)
+            {
+                (void)text(g, px0, 26, soon ? "ONE COULD BE CLOSE" : "SEARCHING", F_SMALL, C_WHITE);
+                draw_heard(g, px0, 34);
+            }
         }
     }
     else

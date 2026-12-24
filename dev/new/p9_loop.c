@@ -29,7 +29,11 @@ void sm_init(sm_game_t *g, const sm_save_t *save, uint32_t seed, uint32_t now_ms
     g->ping_ms = now_ms;
     g->restless_next = now_ms;
     g->tick_next = now_ms;
-    wait_next(g, SM_FIRST_MIN, SM_FIRST_MAX);
+    /* the first buddy: 10, 15 or 18 seconds after you reach the radar, so you see it listen first (0.9.8) */
+    {
+        static const uint32_t first[3] = {10000U, 15000U, 18000U};
+        g->next_ms = now_ms + first[rnd(g) % 3U];
+    }
     g->first_ms = g->next_ms;
     if (g->save.wait_s != 0U)
     {
@@ -260,15 +264,32 @@ void sm_press(sm_game_t *g, uint8_t btn, uint32_t at_ms, bool held)
         case SC_ENCOUNTER:
             if (btn == SM_BTN_B)
             {
-                fled(g);
-                flash_msg(g, "", 0U);
+                /* B once asks; B again soon after runs away. A slip of the thumb can't lose it */
+                if ((g->enc_run_ms != 0U) && ((g->now - g->enc_run_ms) < SM_RUN_AGAIN_MS))
+                {
+                    fled(g);
+                    flash_msg(g, "", 0U);
+                }
+                else
+                {
+                    g->enc_run_ms = (g->now == 0U) ? 1U : g->now;
+                    snd_click(g, 700U);
+                }
             }
-            else if ((btn == SM_BTN_A) && (g->enc_phase == PH_MASH) &&
+            else if ((btn == SM_BTN_A) && ((g->enc_phase == PH_SENSE) || (g->enc_phase == PH_ANALYZE)))
+            {
+                g->enc_nag_ms = (g->now == 0U) ? 1U : g->now;   /* too soon: say so, kindly */
+                snd_not_yet(g);
+            }
+            else if ((btn == SM_BTN_A) &&
+                     ((g->enc_phase == PH_MASH) || ((g->enc_phase == PH_INTRO) && ((g->now - g->enc_phase_ms) >= 600U))) &&
                      ((g->enc_presses == 0) || ((at_ms - g->enc_press_ms) >= 35U)))
             {
                 /* one count per real press: a bouncy button can't count twice in the same moment. It goes
-                   by when the button went down, so presses that pile up for a moment all count */
+                   by when the button went down, so presses that pile up for a moment all count. Presses
+                   while it shows itself (step 2) count too, so a quick start is never wasted */
                 g->enc_press_ms = at_ms;
+                g->enc_tap_ms = g->now;
                 g->enc_meter += s_press_add[g->enc_rarity];
                 g->enc_presses++;
                 tone(g, (uint16_t)(500U + (unsigned)(sm_clampf(g->enc_meter, 0.0f, 100.0f) * 12.0f)), 14U);

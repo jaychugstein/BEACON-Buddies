@@ -401,4 +401,3 @@ static void text_wrap_mid(sm_game_t *g, int x, int top, int bottom, int w, const
     const int y = top + ((bottom - top + 1) - h) / 2;
     (void)text_wrap(g, x, (y > top) ? y : top, w, s, c);
 }
-

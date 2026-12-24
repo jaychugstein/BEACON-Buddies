@@ -1,5 +1,5 @@
 #!/bin/bash
-# BEACON Buddies flash script (v0.9.7)
+# BEACON Buddies flash script (v0.9.9)
 # Flashes the firmware that beacon-build.sh built onto the POOM.
 # First hold A while you turn the POOM on, then plug it into the Mac.
 # Run it with:  bash ~/Downloads/beacon-flash.sh

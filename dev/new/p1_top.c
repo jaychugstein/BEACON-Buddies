@@ -34,8 +34,7 @@
 /* it gets curious: the longer it waits, the less close you have to get, up to this much (so one inside
    a house can still be caught from the sidewalk) */
 #define SM_CURIOUS_DB (10.0f)
-/* places run dry: this many catches near one router, then it's quiet until this many more catches */
-#define SM_PLACE_MAX (3U)
+/* each kind turns up once per place, until this many more catches (0.9.9: no more limit of 3 a place) */
 #define SM_PLACE_REST (10U)
 #define SM_PLACE_NEAR (-75.0f)     /* a router this strong counts as where you are */
 #define SM_PLACE_SAME (8.0f)       /* routers this close in strength to the strongest count as the same place */
@@ -49,7 +48,8 @@
 #define SM_HAND_CALM (9.0f)        /* a second that moves more than this isn't somebody just holding it */
 #define SM_JOLT (40.0f)
 #define SM_SETTLE_MS (700U)        /* the press that started it doesn't count as moving */
-#define SM_REVEAL_MS (1600U)       /* "A WILD ...!" */
+#define SM_REVEAL_MS (2000U)       /* step 2: "A WILD ...!", get ready */
+#define SM_RUN_AGAIN_MS (2500U)    /* B once, then B again within this long, runs away */
 /* the lights: not asked yet, off (which also stops the screen flashing), or how bright */
 enum { LT_ASK = 0, LT_OFF, LT_LOW, LT_MEDIUM, LT_HIGH, LT_KINDS };
 /* every so many catches, one of your buddies (any that isn't mega yet) grows by surprise */
@@ -206,19 +206,23 @@ typedef char sm_sprites_match[(SM_SPRITE_TYPES == SM_TYPES) ? 1 : -1];
 typedef char sm_save_room[(SM_TYPES <= SM_SAVE_KINDS) ? 1 : -1];
 
 static const char *const s_rarity_name[SM_RARITIES] = {"COMMON", "UNCOMMON", "RARE", "EPIC", "LEGEND"};
-/* the catch, slower and harder the rarer it is.
-   sense: stay still this long (in all) while it works out something is there.
-   analyze: then stay still this long while it works out what it is.
-   skittish: how fast moving makes it nervous.
-   mash: how much a press adds, how fast it slips back (a second), how long you get. */
-static const uint16_t s_sense_ms[SM_RARITIES] = {10000U, 12000U, 14000U, 17000U, 20000U};
-static const uint16_t s_analyze_ms[SM_RARITIES] = {3000U, 3500U, 4000U, 5000U, 6000U};
-/* how far over your own stillness counts as moving: rarer ones notice more */
-static const float s_calm_times[SM_RARITIES] = {2.1f, 1.8f, 1.55f, 1.35f, 1.2f};
-static const float s_skittish[SM_RARITIES] = {0.8f, 1.0f, 1.2f, 1.4f, 1.6f};
-static const float s_press_add[SM_RARITIES] = {6.0f, 5.0f, 4.0f, 3.5f, 3.0f};
-static const float s_drain[SM_RARITIES] = {6.0f, 7.0f, 8.0f, 8.5f, 9.0f};
-static const uint16_t s_mash_ms[SM_RARITIES] = {10000U, 12000U, 14000U, 16000U, 18000U};
+/* the catch, a bit harder the rarer it is (0.9.9: shorter, and fair when you're walking).
+   Step 1, HOLD STEADY: keep the dot in the circle. sense: this long in the circle (in all) while it
+   works out something is there; analyze: then this long while it works out what it is.
+   room: how far the POOM can tip, in degrees, before the dot leaves the circle.
+   wriggle: how hard the buddy pushes the dot about, as a share of that.
+   out: the dot out of the circle this long (a bit more if it pops back in now and then) and it runs.
+   While the dot is out, the bar slips back a little too.
+   Step 3, MASH A: how much a press adds, how fast it slips back (a second), how long you get. Tapping
+   about twice a second catches a common one; a legend wants about three. */
+static const uint16_t s_sense_ms[SM_RARITIES] = {2500U, 2800U, 3200U, 3700U, 4200U};
+static const uint16_t s_analyze_ms[SM_RARITIES] = {1500U, 1700U, 1900U, 2200U, 2600U};
+static const float s_aim_room[SM_RARITIES] = {8.0f, 7.5f, 7.0f, 6.5f, 6.0f};
+static const float s_aim_wriggle[SM_RARITIES] = {0.0f, 0.6f, 0.9f, 1.1f, 1.3f};
+static const float s_aim_out_s[SM_RARITIES] = {4.0f, 3.5f, 3.0f, 2.7f, 2.4f};
+static const float s_press_add[SM_RARITIES] = {10.0f, 8.5f, 7.5f, 6.5f, 6.0f};
+static const float s_drain[SM_RARITIES] = {5.0f, 6.0f, 7.0f, 8.0f, 9.0f};
+static const uint16_t s_mash_ms[SM_RARITIES] = {12000U, 13000U, 14000U, 15000U, 16000U};
 /* each rarity's colour on the lights: green, blue, purple, orange, gold */
 static const uint8_t s_rarity_rgb[SM_RARITIES][3] = {{0, 255, 70}, {0, 110, 255}, {170, 0, 255}, {255, 90, 0}, {255, 190, 0}};
 /* which beast turns up: rarer ones and new kinds are more likely when they're around */

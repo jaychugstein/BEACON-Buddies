@@ -87,6 +87,15 @@ static void snd_nervous(sm_game_t *g)
     tone(g, 1900U, 30U); tone(g, 1400U, 30U); tone(g, 1900U, 30U); tone(g, 1400U, 40U);
 }
 
+/* A pressed too soon: two soft low notes, a gentle "not yet" */
+static void snd_not_yet(sm_game_t *g)
+{
+    tune_start(g);
+    tone(g, 494U, 45U);
+    tone(g, 0U, 35U);
+    tone(g, 392U, 70U);
+}
+
 /* it's getting restless: a quick shuffle of two low notes */
 static void snd_restless(sm_game_t *g)
 {

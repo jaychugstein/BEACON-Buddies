@@ -62,7 +62,7 @@ int main(void)
         expect(got == n, "every catch works while shaking hard through the mash");
         for (int st = 1; st < 3; ++st) { sm_beast_t *b = slot_of(&G, SM_ROUTLET); b->grown = (uint8_t)(st - 1); start_grow(&G, b); run(12000, 1); sm_button(&G, SM_BTN_A); run(500, 1); }
         start_done(&G); run(15000, 1); sm_button(&G, SM_BTN_A); run(500, 1);
-        go(&G, SC_ENCOUNTER); G.enc_phase = PH_SENSE; G.enc_phase_ms = T; G.enc_lock = 0; G.enc_spook = 0; run(8000, 14); run(500, 100); expect(G.screen == SC_FLED && G.enc_scared, "shaking while it scans still scares it"); run(3000, 1);
+        { const float flat[3] = {0.0f, 0.0f, 1000.0f}, tipped[3] = {-643.0f, 0.0f, 766.0f}; sm_tilt(&G, flat); go(&G, SC_ENCOUNTER); G.enc_phase = PH_SENSE; G.enc_phase_ms = T; G.enc_lock = 0; G.enc_spook = 0; aim_start(&G); run(800, 1); sm_tilt(&G, tipped); run(8000, 14); run(500, 100); expect(G.screen == SC_FLED && G.enc_scared, "swinging it out of the circle while it scans still scares it"); sm_tilt(&G, flat); run(3000, 1); }
         printf("lights %s: %ld frames, %d catches of %d while shaking, lights lit on %ld frames, most big swings in a second %d (screen %d)\n", on ? "on " : "off", frames, got, n, lit_lights, worst, worst_screen);
         if (!on) { expect(lit_lights == 0, "no light ever comes on"); expect(worst < 6, "never three flashes in a second"); }
         sm_save_t s = G.save; sm_save_seal(&s); sm_save_t back; expect(sm_save_load(&s, sizeof s, &back), "save loads"); sm_init(&G, &back, 9U, T); expect(G.screen == SC_TITLE && G.save.lights == (on ? LT_MEDIUM : LT_OFF), "remembered, not asked again");

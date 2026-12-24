@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.9.9 (December 24, 2026)
+
+**A smooth, clear catch, from start to finish**
+- The catch is now 3 numbered steps, and the screen says what to do at each one: STEP 1 OF 3, HOLD
+  STEADY; STEP 2 OF 3, GET READY TO MASH A!; STEP 3 OF 3, MASH A!
+- Step 1 is a dot in a circle. Tip the POOM and the dot rolls that way, like a marble. Keep it in the
+  circle. It goes by the way you were holding the POOM when the step began and slowly follows you, and
+  footsteps hardly move it, so you can catch Buddies on a walk or wandering round a friend's house.
+  Swinging it about still scares them off
+- Out of the circle, the SCARED bar fills and the progress bar slips back. A slip doesn't lose it: only
+  staying out does. Rarer Buddies have a smaller circle and wriggle, pushing the dot about
+- Step 1 takes 4 to 7 seconds instead of 13 to 26
+- Presses of A in step 2 already count. Tapping about twice a second now catches a common one, and about
+  three times a second a legend (it used to take 6 a second, and tapping twice a second caught nothing)
+- Pressing A too soon says NOT YET! MASH A IN STEP 3, with a soft "not yet" sound, instead of nothing
+- B asks before you run away: press it twice. YOU LET IT GO when you do
+- The lights follow the steps: the 6 under the arrows fill up as you go, the 3 by the buttons glow while
+  the dot is in the circle and flash with every press of A
+- When one gets away, the screen says what would help next time: KEEP THE DOT IN, or TAP A FASTER
+- TRY IT: HOLD STEADY in HOW TO PLAY is now the same dot and circle, to practise with
+
+**Catch everything at home**
+- A spot no longer goes ALL QUIET after 3 catches, so you can catch every gadget in your house. Each
+  kind still turns up once per spot, so your own phone can't be caught over and over
+- Your buddies and save are kept
+
+## 0.9.8 (December 24, 2026)
+
+**The radar comes alive while it listens**
+- Every gadget it can hear right now is a speck on the radar, nearer the middle the louder it is. The specks
+  drift slowly round (it still can't tell which way), and each one answers when the radar's pulse reaches it
+- A gadget heard for the first time pops in with a sparkle and a tiny blip, higher for Bluetooth and Zigbee
+  than for Wi-Fi. One blip per pulse at most, so a busy street doesn't chatter
+- Bars under SEARCHING count what it hears on WI-FI, BT and ZIGBEE, with a dot on the radio it's
+  listening to at that moment
+- Just before a buddy could turn up, the radar gets eager: it pulses twice as fast with a soft low hum, the
+  dots after LISTENING speed up, and a box hops from speck to speck, checking each one
+- The lights take turns: the 6 under the arrows flare with each pulse, the 3 by the buttons flare for each
+  new gadget and glow brighter and brighter while the radar is eager
+
+**Fixed**
+- A buddy no longer turns up the moment you start. The wait for the first one used to start when the game
+  opened, so time spent on the title screen counted. Now it starts when you reach the radar, and the
+  first one turns up 10, 15 or 18 seconds later, picked at random
+
 ## 0.9.7 (December 20, 2026)
 
 - A brand new title screen. The name starts out as empty outlines. BEA lights up, then CON, then a magnifying

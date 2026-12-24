@@ -74,7 +74,17 @@ void sm_tick(sm_game_t *g, uint32_t now_ms)
         where_am_i(g);
     }
 
-    if ((g->screen == SC_RADAR) || (g->screen == SC_MENU) || (g->screen == SC_INDEX) || (g->screen == SC_HELP) || (g->screen == SC_LEARN))
+    /* The wait for the first buddy starts when you reach the radar, not when the game opens. Time on
+       the title, the flashing question and the first HOW TO PLAY pages doesn't count, or a buddy
+       could be waiting the moment you start (0.9.8) */
+    if (!g->hunt_on && (g->screen == SC_RADAR))
+    {
+        const uint32_t late = now_ms - g->start_ms;
+        g->hunt_on = true;
+        g->next_ms += late;
+        g->first_ms += late;
+    }
+    if (g->hunt_on && ((g->screen == SC_RADAR) || (g->screen == SC_MENU) || (g->screen == SC_INDEX) || (g->screen == SC_HELP) || (g->screen == SC_LEARN)))
     {
         if (target_ok(g))
         {
@@ -143,15 +153,55 @@ void sm_tick(sm_game_t *g, uint32_t now_ms)
                 }
             }
         }
-        else if ((g->screen == SC_RADAR) && ((int32_t)(g->now - g->ping_ms) >= (int32_t)SM_IDLE_PULSE_MS))
+        else if ((g->screen == SC_RADAR) && ((int32_t)(g->now - g->ping_ms) >= (int32_t)idle_pulse_ms(g)))
         {
-            /* nothing about yet: a quiet pulse now and then so you know it's listening */
+            /* nothing about yet: a pulse now and then so you know it's listening. In the last few
+               seconds before a buddy could turn up, each pulse has a soft low thrum */
             g->ping_ms = g->now;
+            const int32_t due = (int32_t)(g->next_ms - g->now);
+            if (eager(g) && (due > -2500) && (g->tone_count == 0U) && ((int32_t)(g->msg_until - g->now) <= 0))
+            {
+                g->thrum_ms = g->now;
+                bell(g, (due > 3000) ? 330U : 392U, 160U);
+            }
+        }
+        /* a gadget heard for the first time: a tiny blip, its pitch by radio (one each pulse at most,
+           so a busy street doesn't chatter) */
+        if ((g->screen == SC_RADAR) && !target_ok(g) && (g->arrive_ms != 0U) && ((g->now - g->arrive_ms) < 300U) &&
+            ((g->now - g->told_ms) >= idle_pulse_ms(g)) && (g->tone_count == 0U) && (g->thrum_ms != g->ping_ms) &&
+            ((int32_t)(g->msg_until - g->now) <= 0) && ((int32_t)(g->banner_until - g->now) <= 0))
+        {
+            static const uint16_t blip[3] = {1568U, 2093U, 2637U};
+            g->told_ms = g->now;
+            bell(g, blip[(g->arrive_radio < 3U) ? g->arrive_radio : 0U], 70U);
+        }
+    }
+    /* how many gadgets it can hear on each radio */
+    {
+        uint8_t n[3] = {0U, 0U, 0U};
+        for (int i = 0; i < SM_SPOTS; ++i)
+        {
+            if (spot_live(g, &g->spot[i]) && (g->spot[i].radio < 3U))
+            {
+                n[g->spot[i].radio]++;
+            }
+        }
+        for (int r = 0; r < 3; ++r)
+        {
+            g->heard_n[r] = n[r];
         }
     }
     if (g->screen == SC_ENCOUNTER)
     {
         update_encounter(g, dt);
+    }
+    else if ((g->screen == SC_HELP) && (g->help_page == HELP_TRY))
+    {
+        aim_step(g, dt, SM_COMMON, false);   /* the practice dot (it starts in the middle) */
+    }
+    else
+    {
+        g->aim_set = false;
     }
     if (g->screen == SC_TITLE)
     {

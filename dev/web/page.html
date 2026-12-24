@@ -59,7 +59,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
 <header>
 <h1>BEACON Buddies</h1>
 <p>Play the POOM game right here before you flash it. It's the same game code as the POOM. Buddies turn up by themselves and come to you.</p>
-<p class="note"><b>New in version 0.9.7:</b> a brand new title screen, with a soft bell and a matching light for every letter.</p>
+<p class="note"><b>New in version 0.9.9:</b> a clear catch in 3 steps. Hold steady and keep the dot in the circle, get ready, then mash A. It works on a walk too, and you can catch everything in your house.</p>
 </header>
 <main>
 <div class="play">
@@ -164,6 +164,10 @@ function drawGallery(t){const step=(t/2500|0);if(step!==lastLook){lastLook=step;
   $("gd"+i).classList.toggle("mine",n>0);$("gc"+i).textContent=n?`Caught ${n} time${n>1?"s":""}`:""}}
 
 let shaking=false,wobbling=false;
+/* which way is down: held steady it barely tips, wobbling tips it a little, shaking swings it about */
+let tx=0,ty=0,vx=0,vy=0;
+const tip=t=>{const k=shaking?14:(wobbling?3:.4);vx=vx*.8+(Math.random()-.5)*k;vy=vy*.8+(Math.random()-.5)*k;tx=(tx+vx)*.97;ty=(ty+vy)*.97;
+ const ax=tx*Math.PI/180,ay=ty*Math.PI/180;X.w_tilt(-1000*Math.sin(ax),1000*Math.sin(ay),1000*Math.cos(ax)*Math.cos(ay))};
 const press=b=>{unlock();X.w_button(b)};
 document.querySelectorAll(".poom [data-b]").forEach(el=>el.addEventListener("pointerdown",e=>{e.preventDefault();press(+el.dataset.b)}));
 const sh=$("shake");sh.addEventListener("pointerdown",()=>{unlock();shaking=true;sh.classList.add("on")});
@@ -186,7 +190,7 @@ WebAssembly.instantiate(bytes,{}).then(({instance})=>{X=instance.exports;build()
  let last=0,gStep=-1;
  const loop=()=>{const t=now();
   if(t-last>=40){last=t;
-   radios(t);hear(t);X.w_motion(shaking?30+rnd()*30:(wobbling?8+rnd()*5:rnd()*3));
+   radios(t);hear(t);X.w_motion(shaking?30+rnd()*30:(wobbling?8+rnd()*5:rnd()*3));tip(t);
    X.w_tick(t);
    if(X.w_quit()){X.w_save_dirty();X.w_init((Math.random()*4e9)>>>0,t,1)}
    if(X.w_save_dirty()){try{const b=u8(X.w_save_buf(),X.w_save_size());let s="";for(const v of b)s+=String.fromCharCode(v);localStorage.setItem(KEY,btoa(s))}catch(e){}}

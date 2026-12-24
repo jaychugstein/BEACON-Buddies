@@ -16,7 +16,7 @@ A creature-catching game for the [POOM](https://github.com/The-POOM/the_poom) ha
   <img src="screenshots/screens.png" alt="BEACON Buddies screens">
 </p>
 
-**Version 0.9.7** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#put-it-on-your-poom)
+**Version 0.9.9** · [Meet all 111 Buddies](BUDDIES.md) · [How to play](#how-to-play) · [Put it on your POOM](#put-it-on-your-poom)
 
 ## What is a BEACON Buddy?
 
@@ -78,8 +78,14 @@ lamp post.
    show you the ropes, and the last one lets you practise holding still. Everything else is in the menu
    under HOW TO PLAY.
 
-2. **Go and look.** The radar listens while you walk. When a Buddy is close, the screen says
-   **SOMETHING!** and the lights flash. It won't tell you what it is. Where would be the fun in that?
+2. **Go and look.** The radar listens while you walk. Every gadget it can hear is a speck on the radar,
+   nearer the middle the louder it is, and each one answers the radar's pulse. Newcomers pop in with a
+   sparkle and a tiny blip, and the bars beside it count what's on Wi-Fi, Bluetooth and Zigbee. Just before
+   a Buddy could turn up, the radar gets eager: it pulses faster, hums, and a box hops from speck to
+   speck. When a Buddy is close, the screen says **SOMETHING!** and the lights flash. It won't tell you
+   what it is. Where would be the fun in that?
+
+   <img src="screenshots/listening.png" width="340" alt="The radar LISTENING, with specks for the gadgets it hears">
 
    <img src="screenshots/something.png" width="340" alt="The radar saying SOMETHING!">
 
@@ -100,18 +106,24 @@ lamp post.
 
    <img src="screenshots/catch-it.png" width="340" alt="The radar saying CATCH IT!">
 
-6. **Freeze.** The POOM is detecting it, and the Buddy is watching *you*. Every wobble fills the
-   **SCARED** bar. A big jolt and it's gone. This takes 10 to 20 seconds, then a few more while the POOM
-   analyzes it and you see its shadow and how rare it is.
+6. **STEP 1 OF 3: HOLD STEADY.** A dot sits in a circle on the left. Tip the POOM and the dot rolls that
+   way, like a marble. Keep it in the circle while the POOM detects the Buddy, then analyzes its shadow
+   and how rare it is. Out of the circle, the **SCARED** bar fills and the progress bar slips back. Fill
+   SCARED and it runs off. Walking along with the POOM held in front of you is fine: only real tipping
+   moves the dot, not your footsteps. Rarer Buddies wriggle and push the dot about, so you tip it back.
+   This takes 4 to 7 seconds.
 
-   <img src="screenshots/stay-still.png" width="340" alt="STAY STILL"> <img src="screenshots/analyze.png" width="340" alt="Analyzing a shadow">
+   <img src="screenshots/stay-still.png" width="340" alt="HOLD STEADY"> <img src="screenshots/analyze.png" width="340" alt="Analyzing a shadow">
 
-7. **MASH A!** Out it pops, and now you've got to reel it in. Press **A** as fast as you can before time
-   runs out. The holding still is over, so shake, wobble and bounce all you like.
+7. **STEP 2 OF 3: GET READY.** Out it pops. Presses of **A** already count from here.
+
+8. **STEP 3 OF 3: MASH A!** Reel it in. Tap **A** before time runs out. About twice a second catches a
+   common one, about three times a second a legend. The holding steady is over, so shake, wobble and
+   bounce all you like.
 
    <img src="screenshots/mash.png" width="340" alt="MASH A!">
 
-8. **Got it!** You see what it's worth. Press **DOWN** to learn about it, **UP** to give it a silly name,
+9. **Got it!** You see what it's worth. Press **DOWN** to learn about it, **UP** to give it a silly name,
    or **A** to carry on.
 
    <img src="screenshots/caught.png" width="340" alt="A caught Buddy">
@@ -122,28 +134,29 @@ Nope. There's no GPS, no step counter, and it never connects to anything. It doe
 and it doesn't know which place is your home.
 
 All it can tell is "have I been near this Wi-Fi router before?" It remembers a scrambled number for
-routers you've caught Buddies near, which is how it knows when a spot needs a rest. Your house is
-just "that router again."
+routers you've caught Buddies near, which is how it knows which kinds a spot has already given. Your
+house is just "that router again."
 
-## Holding still
+## Holding steady
 
-Everybody's hands are different, and so is every POOM, so the game learns yours.
+Step 1 of a catch is the dot and the circle. It's made to work wherever you play: standing at a bus stop,
+on a walk, or wandering round a friend's house.
 
-- **It calibrates itself all the time.** The motion chip's resting reading is checked every second, with
-  nothing for you to set up.
-- **It learns your hands while you hunt.** It notices how still you are when you're simply holding the
-  POOM, and measures you against *that*, not against a robot. It remembers between plays.
-- **Rarer Buddies are fussier.** A common one puts up with a bit of wobble. For a legend you have to be
-  stiller than you usually are. Breathe out. Tuck your elbows in.
-- **No cheating.** Shaking the POOM while you hunt won't make it go easy on you later, and walking
-  through a catch doesn't work. It can tell.
-- **Only the scan needs you still.** Once the Buddy pops out and it's time to mash, moving doesn't matter at all.
+- **It goes by how you're holding it.** When the step starts, the way you're holding the POOM is the
+  middle, whether that's flat, tilted towards you or upright. It slowly follows you too, so turning a
+  corner or lifting your arm a bit doesn't count against you.
+- **Footsteps don't count.** Which way is down is smoothed, so the bounce of walking and the knock of a
+  button press hardly move the dot. Swinging the POOM about does.
+- **Rarer Buddies are fussier.** A common one sits still and gives you a big circle. A legend's circle is
+  smaller and it wriggles, pushing the dot about, so you have to watch it and tip it back.
+- **A slip doesn't lose it.** The dot can pop out for a moment. It's only staying out that fills SCARED.
+- **Pressing A too soon is fine.** It just says NOT YET. **B** asks before you run away: press it twice.
 
-Want to see it working? Open **HOW TO PLAY** and go to **TRY IT: HOLD STILL**. The bar is how much you're
-moving right now. Stay under the first mark and even a legend would stick around.
+Want to try it? Open **HOW TO PLAY** and go to **TRY IT: HOLD STEADY**. Tip the POOM and keep the dot in
+the circle.
 
 <p align="center">
-  <img src="screenshots/hold-still.png" alt="The hold still test" width="340">
+  <img src="screenshots/hold-still.png" alt="The hold steady test" width="340">
 </p>
 
 ## One of each
@@ -189,18 +202,18 @@ you never know who's next.
 ## Rarity and value
 
 There are five rarities: **common**, **uncommon**, **rare**, **epic** and **legend**. Rarer
-buddies take more patience: you stay still longer, they get scared faster, each press of A
-counts for less and the bar slips back faster.
+buddies take a little more: you hold steady a bit longer, the circle is smaller, they wriggle more and
+run off sooner, each press of A counts for less and the bar slips back faster.
 
-| Rarity | Waits for you | Stay still | Analyze | Mash time | Presses a second |
+| Rarity | Waits for you | Hold steady | Circle | Mash time | Presses a second |
 | --- | --- | --- | --- | --- | --- |
-| common | 2 min | 10 s | 3 s | 10 s | about 2.5 |
-| uncommon | 100 s | 12 s | 3.5 s | 12 s | about 3 |
-| rare | 80 s | 14 s | 4 s | 14 s | about 3.6 |
-| epic | 65 s | 17 s | 5 s | 16 s | about 4 |
-| legend | 50 s | 20 s | 6 s | 18 s | about 4.7 |
+| common | 2 min | 4 s | 8 degrees | 12 s | about 1.3 |
+| uncommon | 100 s | 4.5 s | 7.5 degrees | 13 s | about 1.5 |
+| rare | 80 s | 5 s | 7 degrees | 14 s | about 1.8 |
+| epic | 65 s | 6 s | 6.5 degrees | 15 s | about 2.2 |
+| legend | 50 s | 7 s | 6 degrees | 16 s | about 2.4 |
 
-Presses a second is how fast you need to press A to fill the bar in time.
+Circle is how far you can tip the POOM before the dot leaves it. Presses a second is how fast you need to press A to fill the bar in time.
 
 Every catch gets a **value out of 50**, fixed the moment you catch it, so two of the same kind can be
 very different.
@@ -209,7 +222,7 @@ very different.
 | --- | --- |
 | Rarity | 1 (common), 5 (uncommon), 10 (rare), 15 (epic) or 20 (legend) |
 | Signal | up to +10: the closer you were when you caught it, the more |
-| Steady | up to +10: never let it get scared while it's detected and analyzed. Put the POOM down on a table and the most you get is +5: the table was steady, not you |
+| Steady | up to +10: keep the dot near the middle of the circle in step 1. Put the POOM down on a table and the most you get is +5: the table was steady, not you |
 | Speed | up to +10: fill the bar in the first 40% of the time |
 
 So a common buddy caught from far off, with shaky hands and at the last moment, is worth 1, and a
@@ -217,7 +230,7 @@ legend caught right next to it, perfectly still and fast, is worth 50.
 
 How hard a catch is depends only on how rare the buddy is, never on how many you've found.
 
-## Why you can't catch them all at one house
+## Catching everything at home
 
 - **Not every gadget has a buddy.** About 1 in 4 common and uncommon gadgets do, 1 in 2
   rare ones, and every epic and legend. Each gadget always gives the same answer, so going back to it doesn't help.
@@ -225,11 +238,8 @@ How hard a catch is depends only on how rare the buddy is, never on how many you
 - **One at a time.** The first buddy turns up within about half a minute. After a catch, or one
   that gets away, the next takes one to three minutes. If one wandered off before you ever met it, the next comes
   sooner.
-- **Places run dry.** The POOM knows where you are by the strongest Wi-Fi router it hears.
-  After 3 catches near the same router, that spot goes **ALL QUIET** until you've made 10 more
-  catches. Things that stay put (routers, cameras, TVs, printers) stop turning up there,
-  but things people carry or drive past (phones, earbuds, watches, trackers, cars, hotspots) still
-  can. So a bus stop next to a shop keeps working.
+- **No limit at one place.** Catch every gadget in your house if you like. (Before 0.9.9 a spot went
+  quiet after 3 catches.) The POOM knows where you are by the strongest Wi-Fi router it hears.
 - **Each kind once per place.** A kind you've caught somewhere won't turn up there again until
   you've made 10 more catches. Phones keep changing their address, so without this your own phone
   could be caught over and over from the couch.
@@ -243,7 +253,7 @@ How hard a catch is depends only on how rare the buddy is, never on how many you
 | Button | On the radar | Catching | My buddies |
 | --- | --- | --- | --- |
 | A | start a catch when it says CATCH IT | mash to reel it in | learn about the buddy you're looking at |
-| B | open the menu | run away | back |
+| B | open the menu | press twice to run away | back |
 | LEFT / RIGHT | | | flip through your buddies |
 | UP | | | rename it |
 
@@ -408,19 +418,20 @@ light show.
 
 ## The lights
 
-All of the POOM's lights do the same thing at the same moment. Only the title and the parties
-(a catch, a milestone, a buddy going mega) go light by light.
+All of the POOM's lights show the same colour at the same moment. While the radar listens, the 6 lights
+under the arrows and the 3 by the buttons take turns. Only the title and the parties (a catch, a milestone,
+a buddy going mega) go light by light.
 
 | When | The lights |
 | --- | --- |
-| listening | a soft blue glow that comes and goes (dim white and slower when this spot is resting) |
+| listening | the 6 under the arrows flare blue with each pulse of the radar. The 3 by the buttons flare when a new gadget is heard, and glow brighter and brighter just before a buddy could turn up |
 | a buddy turned up | a quick flash |
 | fox hunt | blue through to red as you get closer, with a beat that gets faster |
 | HURRY! | blinking amber, faster in its last 5 seconds. Amber only ever means this |
 | close enough to catch | flashing white: press A |
-| detecting | white, getting brighter as it locks on, with red mixed in and a red flicker as it gets scared |
-| analyzing | blue with quick white blinks, then its rarity's colour once it shows itself |
-| mash time | its rarity's colour, brighter as the bar fills, white blinks near the end |
+| step 1, detecting | white. The 6 under the arrows get brighter as the step fills up. The 3 by the buttons glow while the dot is in the circle and drop low when it slips out. Red mixes in, with a red flicker, as it gets scared |
+| step 1, analyzing | the same, in blue with quick white blinks, then its rarity's colour once it shows itself |
+| step 3, mash time | its rarity's colour. The 6 under the arrows brighten as the bar fills, the 3 by the buttons flash with every press of A, and all blink white near the end |
 | caught! | a white flash, then a party. Rarer ones get a longer party |
 | after a catch | a soft glow in its rarity's colour |
 | MY BUDDIES and the learn pages | its rarity's colour, so it changes as you flip through |
@@ -434,7 +445,7 @@ All of the POOM's lights do the same thing at the same moment. Only the title an
 | every kind caught | white strobes, then every light runs through the rainbow together with white fireworks popping |
 | the title | orange with BEA, red with CON, then a colour for each letter of BUDDIES, following the magnifying glass across the lights. After that, a soft green glow |
 | how to play | a slow rainbow |
-| TRY IT: HOLD STILL | green when you're rock steady, yellow-green when you're steady, red flashes when you move too much |
+| TRY IT: HOLD STEADY | green with the dot near the middle, yellow-green in the circle, red flashes when it's out |
 
 ### Turning the lights down or off
 
@@ -479,7 +490,7 @@ To open it again later: **THE GAMER**, then **GAME SLOT**, then **PLAY CURRENT G
 You need the POOM firmware at `~/esp/the_poom` and ESP-IDF on your Mac, the same setup that
 builds PolterPoom.
 
-1. Put `BeaconBuddies-v0.9.7.zip`, `beacon-build.sh` and `beacon-flash.sh` in Downloads.
+1. Put `BeaconBuddies-v0.9.9.zip`, `beacon-build.sh` and `beacon-flash.sh` in Downloads.
 2. Open Terminal and run:
    ```
    bash ~/Downloads/beacon-build.sh
@@ -518,7 +529,7 @@ Buddies come to you there, so you can try a catch from the couch. Just this once
   moves into its slot with its nickname, and kinds you'd caught 5 or 15 times are big or mega. Those
   old saves didn't keep the three scores, so they show as **?** and the value is worked out from the
   level. Going back to an older version afterwards starts a new save.
-- Version 0.9.7 builds into POOM firmware 1.0.19 (December 12, 2026) with the POOM's own tools and has been
+- Version 0.9.9 builds into POOM firmware 1.0.19 (December 12, 2026) with the POOM's own tools and has been
   tested heavily on a computer. It has also been played on a real POOM.
 - Nest cameras can't be told apart from Nest thermostats and smoke alarms (they share a maker code), so they aren't named.
 - Some maker codes in the POOM's own detector lists belong to other companies (for example 00:0E:58 is Sonos and AC:3A:7A is Roku), so BEACON Buddies uses the official IEEE list instead.
@@ -536,9 +547,10 @@ Buddies come to you there, so you can try a catch from the couch. Just this once
 - Signal strength jumps around near walls and cars. Moving slowly works best.
 - Like any radio listener, the POOM believes what a gadget says about itself, so a gadget set up
   to pretend can fool it.
-- How still is still enough was tested with made-up hands: steady, normal, shaky, fidgety and walking.
-  A normal hand caught a common Buddy every time and a legend about 9 times in 10. Your POOM may differ a
-  little, so the TRY IT: HOLD STILL page shows you what it's really reading.
+- How steady is steady enough was tested with made-up hands: on a table, very steady, normal, shaky,
+  walking, walking briskly, not watching the dot, and swinging it about. Every hand but the last got
+  past step 1 with commons every time, and walking got past it with legends too. Swinging it about never
+  did. Your POOM may differ a little, so the TRY IT: HOLD STEADY page shows you what it's really reading.
 
 ## Licence
 

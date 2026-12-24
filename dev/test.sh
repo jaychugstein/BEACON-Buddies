@@ -8,9 +8,9 @@ cd ..
 clang -fsyntax-only -Wall -Wextra -Wconversion -Wsign-conversion -Wshadow -Wpedantic -Werror -std=c11 -Isrc -Istubs src/sigmon_core.c
 grep -q 'buzzer_init(PIN_NUM_BUZZER)' src/menu_sigmon.c || { echo 'the speaker is never switched on'; exit 1; }
 cd host
-for t in harness scenarios fuzz steady flash; do gcc -O2 -w -std=gnu11 -I../src -I../stubs $t.c -o $t -lm; done
-./flash; ./scenarios; ./fuzz 20; ./steady; ./harness
-rm -f scenarios fuzz steady flash harness
+for t in harness scenarios fuzz steady flash startwait; do gcc -O2 -w -std=gnu11 -I../src -I../stubs $t.c -o $t -lm; done
+./flash; ./scenarios; ./fuzz 20; ./steady; ./startwait; ./harness
+rm -f scenarios fuzz steady flash startwait harness
 cd ../web
 clang --target=wasm32 -O2 -nostdlib -ffreestanding -fvisibility=default -I../src -Wl,--no-entry -Wl,--export-dynamic -o sigmon.wasm glue.c
 python3 -c "import base64;open('beacon-buddies-test.html','w').write(open('page.html').read().replace('__WASM__',base64.b64encode(open('sigmon.wasm','rb').read()).decode()))"

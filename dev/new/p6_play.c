@@ -24,6 +24,15 @@ static void start_encounter(sm_game_t *g)
     g->enc_table_ms = 0U;
     g->enc_rssi = s->ema;
     g->enc_last_lock_tick = g->now;
+    g->enc_dev_sum = 0.0f;
+    g->enc_dev_s = 0.0f;
+    g->enc_nag_ms = 0U;
+    g->enc_run_ms = 0U;
+    g->enc_tap_ms = 0U;
+    g->enc_let_go = false;
+    g->enc_press_ms = 0U;
+    g->aim_out_ms = g->now - 2000U;
+    aim_start(g);
     /* turning the POOM off in the middle of a catch doesn't skip the wait either */
     g->save.wait_s = (uint16_t)(SM_GAP_MIN / 1000U);
     g->save_dirty = true;
@@ -43,8 +52,8 @@ static uint8_t pts10(float f)
 }
 
 /* How good a catch this was: its rarity sets the start, then how close you got (signal),
-   how still you stayed while it was sensed and analyzed, and how fast you filled the bar add up to
-   10 each. */
+   how well you kept the dot in the middle while holding steady, and how fast you filled the bar add
+   up to 10 each. */
 static void score_catch(sm_game_t *g)
 {
     const uint8_t t = g->enc_type;
@@ -60,10 +69,10 @@ static void score_catch(sm_game_t *g)
     }
     const float lo = (float)s_types[t].catch_rssi;
     g->enc_pts[0] = pts10((rssi - lo) / (SM_LEVEL_CLOSE - lo));
-    /* steady: never nervous and done in the least time = full; nervous or slow takes it down */
-    const float ideal = (float)(s_sense_ms[rar] + s_analyze_ms[rar]);
-    const float slow = 1.0f - ((float)g->enc_hold_ms - ideal) / (2.0f * ideal);
-    g->enc_pts[1] = pts10(sm_clampf(slow, 0.0f, 1.0f) * (1.0f - g->enc_spook_peak));
+    /* steady: the dot kept near the middle and never out for long = full */
+    /* (a buddy that wriggles more pushes the dot further, so it takes that into account) */
+    const float avg = (g->enc_dev_s > 0.1f) ? (g->enc_dev_sum / g->enc_dev_s / (1.0f + s_aim_wriggle[rar])) : 0.0f;
+    g->enc_pts[1] = pts10(sm_clampf(1.05f - avg, 0.0f, 1.0f) * (1.0f - 0.6f * g->enc_spook_peak));
     if ((g->enc_table_ms * 3U > g->enc_hold_ms) && (g->enc_pts[1] > SM_TABLE_PTS))
     {
         g->enc_pts[1] = SM_TABLE_PTS;   /* the table was steady, not you */
@@ -128,6 +137,7 @@ static void caught(sm_game_t *g)
 
 static void fled(sm_game_t *g)
 {
+    g->enc_let_go = (g->enc_run_ms != 0U) && ((g->now - g->enc_run_ms) < SM_RUN_AGAIN_MS);
     for (int i = 0; i < SM_SPOTS; ++i)
     {
         if (g->spot[i].used && (g->spot[i].id == g->enc_id))
@@ -149,15 +159,37 @@ static void fled(sm_game_t *g)
     fx_start(g, FX_FLED);
 }
 
-/* rings pulsing out from the middle */
-static void pulse_rings(sm_game_t *g, int cx, int cy, uint32_t period)
+/* "STEP 1 OF 3" at the top of the right side */
+static void step_label(sm_game_t *g, int n)
 {
-    for (int k = 0; k < 3; ++k)
+    char b[16];
+    int k = sm_cat(b, 16, 0, "STEP ");
+    k = sm_cat_int(b, 16, k, n);
+    (void)sm_cat(b, 16, k, " OF 3");
+    (void)text(g, 62, 4, b, F_SMALL, C_WHITE);
+}
+
+/* the bottom line: how to run away. One press of B asks for a second, so a slip can't lose it */
+static void run_line(sm_game_t *g, bool blink)
+{
+    if ((g->enc_run_ms != 0U) && ((g->now - g->enc_run_ms) < SM_RUN_AGAIN_MS))
     {
-        const uint32_t p = (g->now + (uint32_t)k * (period / 3U)) % period;
-        const int r = 7 + (int)(p * 19U / period);   /* starts clear of the "?" in the middle */
-        circle(g, cx, cy, r, C_WHITE, r > 16);
+        if (blink)
+        {
+            (void)text(g, 62, 56, "PRESS B AGAIN", F_SMALL, C_WHITE);
+        }
+        return;
     }
+    (void)text(g, 62, 56, "B RUN AWAY", F_SMALL, C_WHITE);
+}
+
+/* the dot you keep in the circle, with a dark edge so it shows over anything */
+static void aim_dot(sm_game_t *g, int x, int y)
+{
+    fill(g, x - 3, y - 2, 7, 5, C_BLACK);   /* a ball 5 across, with a dark edge round it */
+    fill(g, x - 2, y - 3, 5, 7, C_BLACK);
+    fill(g, x - 2, y - 1, 5, 3, C_WHITE);
+    fill(g, x - 1, y - 2, 3, 5, C_WHITE);
 }
 
 static void draw_encounter(sm_game_t *g)
@@ -168,66 +200,84 @@ static void draw_encounter(sm_game_t *g)
     const bool blink = no_flash(g) || (((g->now / 150U) & 1U) == 0U);
     char b[28];
     const int cx = 28, cy = 32;   /* the middle of the left side */
-    if (g->enc_phase == PH_SENSE)
+    if ((g->enc_phase == PH_SENSE) || (g->enc_phase == PH_ANALYZE))
     {
-        /* something's out there: you can't see it yet */
-        pulse_rings(g, cx, cy, 2000U);
-        text_c(g, cx, cy - 4, "?", F_BIG, C_WHITE);
-        const bool nervous = g->enc_spook > 0.25f;
-        if (!nervous || blink)
+        /* step 1: hold steady. The circle, what's in it, and the dot you keep inside */
+        const bool out = g->aim_out;
+        if (g->enc_phase == PH_SENSE)
         {
-            (void)text(g, 62, 5, nervous ? "YOU'RE" : "STAY", F_BIG, C_WHITE);
-            (void)text(g, 62, 14, nervous ? "MOVING!" : "STILL", F_BIG, C_WHITE);
+            /* something's there, not seen yet: just a mark in the middle, the spot to keep the dot on */
+            hline(g, cx - 8, cy, 4, C_WHITE);
+            hline(g, cx + 5, cy, 4, C_WHITE);
+            vline(g, cx, cy - 8, 4, C_WHITE);
+            vline(g, cx, cy + 5, 4, C_WHITE);
         }
-        (void)text(g, 62, 25, "DETECTING", F_SMALL, C_WHITE);
-        (void)text(g, 62, 32, "BUDDY...", F_SMALL, C_WHITE);
-        draw_bar(g, 62, 39, 60, g->enc_lock);
-        if (g->imu_ok)
+        else
         {
-            /* how scared it is: empty is good */
-            (void)text(g, 62, 48, "SCARED", F_SMALL, C_WHITE);
-            draw_bar(g, 92, 48, 30, g->enc_spook);
+            /* its shape shows, a scan line going over it */
+            beast_draw(g, t, (uint8_t)(g->enc_look & 0x40U), anim_frame(g, t, 400), cx - 16, cy - 16, SP_SHADOW);
+            const int dy = (int)((g->now / 40U) % 32U) - 16;
+            int half = 0;
+            while (((half + 1) * (half + 1) + dy * dy) <= (17 * 17))
+            {
+                half++;
+            }
+            apart_begin(g);   /* the scan line passes behind the shape, never touching it */
+            hline(g, cx - half, cy + dy, half * 2 + 1, C_WHITE);
+            apart_end();
         }
-        (void)text(g, 62, 56, "B RUN", F_SMALL, C_WHITE);
-        return;
-    }
-    if (g->enc_phase == PH_ANALYZE)
-    {
-        /* its shape shows, a scan line going over it */
-        beast_draw(g, t, (uint8_t)(g->enc_look & 0x40U), anim_frame(g, t, 400), cx - 16, cy - 16, SP_SHADOW);
-        const int sy = cy - 16 + (int)((g->now / 40U) % 32U);
-        apart_begin(g);   /* the scan line passes behind the shape, never touching it */
-        hline(g, cx - 17, sy, 34, C_WHITE);   /* a pixel clear of the box each side */
+        apart_begin(g);   /* the circle breaks round the shape instead of touching it */
+        circle(g, cx, cy, AIM_RING + 2, C_WHITE, out);   /* dotted while the dot is outside */
         apart_end();
-        rect(g, cx - 19, cy - 19, 38, 38, C_WHITE);
-        const bool nervous = g->enc_spook > 0.25f;
-        if (nervous)
+        int dx = 0, dy = 0;
+        aim_px(g, g->enc_rarity, &dx, &dy);
+        aim_dot(g, cx + dx, cy + dy);   /* always shown, so you can steer it back */
+        step_label(g, 1);
+        if (out)
         {
             if (blink)
             {
-                (void)text(g, 62, 5, "YOU'RE", F_BIG, C_WHITE);
-                (void)text(g, 62, 14, "MOVING!", F_BIG, C_WHITE);
+                (void)text(g, 62, 11, "TIP IT", F_BIG, C_WHITE);
+                (void)text(g, 62, 20, "BACK IN!", F_BIG, C_WHITE);
             }
         }
         else
         {
-            (void)text(g, 62, 5, "ANALYZING", F_SMALL, C_WHITE);
-            (void)text(g, 62, 12, radio_label(g->enc_radio), F_SMALL, C_WHITE);
+            (void)text(g, 62, 11, "HOLD", F_BIG, C_WHITE);
+            (void)text(g, 62, 20, "STEADY", F_BIG, C_WHITE);
         }
-        (void)text(g, 62, 23, g->enc_revealed ? s_rarity_name[g->enc_rarity] : "RARITY ???", F_SMALL, C_WHITE);
-        (void)text(g, 62, 30, known ? "YOU HAVE ONE" : "NEW KIND?", F_SMALL, C_WHITE);
-        draw_bar(g, 62, 39, 60, g->enc_lock);
+        if ((g->enc_nag_ms != 0U) && ((g->now - g->enc_nag_ms) < 1800U))
+        {
+            /* A was pressed too soon */
+            (void)text(g, 62, 29, "NOT YET! MASH A", F_SMALL, C_WHITE);
+            (void)text(g, 62, 35, "IN STEP 3", F_SMALL, C_WHITE);
+        }
+        else if ((g->enc_phase == PH_SENSE) || out)
+        {
+            (void)text(g, 62, 29, "KEEP THE DOT", F_SMALL, C_WHITE);
+            (void)text(g, 62, 35, "IN THE CIRCLE", F_SMALL, C_WHITE);
+        }
+        else
+        {
+            (void)text(g, 62, 29, g->enc_revealed ? s_rarity_name[g->enc_rarity] : "ANALYZING", F_SMALL, C_WHITE);
+            (void)text(g, 62, 35, g->enc_revealed ? (known ? "YOU HAVE ONE" : "NEW KIND?") : radio_label(g->enc_radio),
+                       F_SMALL, C_WHITE);
+        }
+        /* both halves of the step fill one bar */
+        const float half = (g->enc_phase == PH_SENSE) ? 0.0f : 0.5f;
+        draw_bar(g, 62, 42, 60, half + sm_clampf(g->enc_lock, 0.0f, 1.0f) * 0.5f);
         if (g->imu_ok)
         {
-            (void)text(g, 62, 48, "SCARED", F_SMALL, C_WHITE);
-            draw_bar(g, 92, 48, 30, g->enc_spook);
+            /* how scared it is: empty is good */
+            (void)text(g, 62, 49, "SCARED", F_SMALL, C_WHITE);
+            draw_bar(g, 92, 49, 30, g->enc_spook);
         }
-        (void)text(g, 62, 56, "B RUN", F_SMALL, C_WHITE);
+        run_line(g, blink);
         return;
     }
     if (g->enc_phase == PH_INTRO)
     {
-        /* it comes into view from the top down, after two flashes */
+        /* step 2: it comes into view from the top down, after two flashes */
         if (!no_flash(g) && ((in < 150U) || ((in > 300U) && (in < 400U))))
         {
             fill(g, 2, 2, 124, 60, C_WHITE);   /* a flash: nothing else shows through it */
@@ -241,15 +291,21 @@ static void draw_encounter(sm_game_t *g)
             fill(g, cx - 26, cy - 19 + shown, 54, 37 - shown, C_BLACK);
             hline(g, cx - 18, cy - 18 + shown, 36, C_WHITE);
         }
-        (void)text(g, 62, 14, "A WILD", F_BIG, C_WHITE);
+        step_label(g, 2);
+        (void)text(g, 62, 11, "A WILD", F_BIG, C_WHITE);
         int n = sm_cat(b, 28, 0, s_types[t].name);
         (void)sm_cat(b, 28, n, "!");
-        (void)text(g, 62, 25, b, F_BIG, C_WHITE);
-        (void)text(g, 62, 37, s_rarity_name[g->enc_rarity], F_SMALL, C_WHITE);
-        (void)text(g, 62, 45, known ? "" : "NEW KIND!", F_SMALL, C_WHITE);
+        (void)text(g, 62, 20, b, (text_w(b, F_BIG) <= 60) ? F_BIG : F_SMALL, C_WHITE);
+        (void)text(g, 62, 30, s_rarity_name[g->enc_rarity], F_SMALL, C_WHITE);
+        (void)text(g, 62, 37, known ? "" : "NEW KIND!", F_SMALL, C_WHITE);
+        (void)text(g, 62, 47, "GET READY TO", F_SMALL, C_WHITE);
+        if (blink || (in > 1400U))
+        {
+            (void)text(g, 62, 56, "MASH A!", F_SMALL, C_WHITE);
+        }
         return;
     }
-    /* PH_MASH: it squirms more the fuller the bar */
+    /* step 3, PH_MASH: it squirms more the fuller the bar */
     const int amp = 1 + (int)(g->enc_meter / 40.0f);
     const int wob = (((g->now / (no_flash(g) ? 400U : 90U)) & 1U) == 0U) ? amp : -amp;
     creature(g, t, g->enc_look, cx - 16 + wob, cy - 16, 1U, true);
@@ -257,25 +313,24 @@ static void draw_encounter(sm_game_t *g)
     circle(g, cx, cy, 21, C_WHITE, false);
     circle(g, cx, cy, 23, C_WHITE, true);
     apart_end();
-    (void)text(g, 62, 5, "MASH A!", F_BIG, C_WHITE);
-    title_a_button(g, 114, 12);   /* the A button, with a ring pulsing round it */
+    step_label(g, 3);
+    (void)text(g, 62, 12, "MASH A!", F_BIG, C_WHITE);
+    title_a_button(g, 114, 17);   /* the A button, with a ring pulsing round it */
     if (no_flash(g) || (((g->now / 160U) & 1U) == 0U))
     {
-        circle(g, 114, 12, 7, C_WHITE, true);
+        circle(g, 114, 17, 7, C_WHITE, true);
     }
-    (void)text(g, 62, 16, "REEL IT IN", F_SMALL, C_WHITE);
-    draw_bar(g, 62, 23, 60, g->enc_meter / 100.0f);
+    (void)text(g, 62, 26, "REEL IT IN", F_SMALL, C_WHITE);
+    draw_bar(g, 62, 33, 60, g->enc_meter / 100.0f);
     const uint32_t lim = s_mash_ms[g->enc_rarity];
     const float left = (in < lim) ? (float)(lim - in) / (float)lim : 0.0f;
-    (void)text(g, 62, 32, "TIME", F_SMALL, C_WHITE);
-    draw_bar(g, 92, 32, 30, left);
+    (void)text(g, 62, 41, "TIME", F_SMALL, C_WHITE);
+    draw_bar(g, 92, 41, 30, left);
     if (g->imu_ok)
     {
-        /* the holding still is over */
-        (void)text(g, 62, 41, "MOVE ALL", F_SMALL, C_WHITE);
-        (void)text(g, 62, 47, "YOU LIKE!", F_SMALL, C_WHITE);
+        (void)text(g, 62, 49, "SHAKING IS OK", F_SMALL, C_WHITE);   /* the holding steady is over */
     }
-    (void)text(g, 62, 56, "B RUN", F_SMALL, C_WHITE);
+    run_line(g, blink);
 }
 
 static void draw_caught(sm_game_t *g)
@@ -675,12 +730,13 @@ static void draw_fled(sm_game_t *g)
     }
     else
     {
-        text_c(g, 64, ty, "IT GOT AWAY...", F_BIG, C_WHITE);
+        text_c(g, 64, ty, g->enc_let_go ? "YOU LET IT GO" : "IT GOT AWAY...", F_BIG, C_WHITE);
     }
     if (in > 800U)
     {
+        /* what to do next time, if there's something */
+        const char *tip = g->enc_scared ? "KEEP THE DOT IN" : ((g->enc_phase == PH_MASH) && !g->enc_let_go) ? "TAP A FASTER" : "MORE WILL COME";
         (void)text(g, 5, 56, "A OK", F_SMALL, C_WHITE);
-        (void)text(g, 122 - text_w(g->enc_scared ? "STAY STILL NEXT TIME" : "MORE WILL COME", F_SMALL), 56,
-                   g->enc_scared ? "STAY STILL NEXT TIME" : "MORE WILL COME", F_SMALL, C_WHITE);
+        (void)text(g, 122 - text_w(tip, F_SMALL), 56, tip, F_SMALL, C_WHITE);
     }
 }

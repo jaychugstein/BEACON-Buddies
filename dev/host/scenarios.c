@@ -416,24 +416,31 @@ int main(void)
         expect(G.save.total == 0U, "nothing counted as caught");
     }
 
-    /* 7. a quiet spot: things people carry still turn up */
+    /* 7. a whole house: everything in it can be caught (0.9.9: no limit of 3 a spot), and passers-by still turn up */
     {
         place_no = 5000; T = 400000;
         start_game(NULL, 0x5151u, 1, 1);
-        int fixed[3] = {SM_FRIDGET, SM_OVENNA, SM_SUDSY};
-        move_to(fixed, 3, -80);
-        for (int c = 0; c < 3; ++c) { wait_target(400000, "home"); catch_now("home", 0); }
+        int fixed[6] = {SM_FRIDGET, SM_OVENNA, SM_SUDSY, SM_TELLYVIS, SM_INKLET, SM_KETTLEBY};
+        move_to(fixed, 6, -80);
+        const unsigned before = G.save.total;
+        for (int c = 0; c < 6; ++c) { wait_target(400000, "home"); if (target_ok(&G)) catch_now("home", 0); }
         tickw(2000, "home");
-        expect(G.place_quiet, "home goes quiet after 3");
+        printf("  a house with 6 gadgets that stay put: caught %u\n", G.save.total - before);
+        expect(G.save.total - before == 6U && !G.place_quiet, "every gadget in the house can be caught");
         static const int carried[] = {SM_BUZZBY, SM_DIALO, SM_SLABBIT, SM_CUPPLE, SM_GOGGLY, SM_ZOOMLET, SM_SPOKEY, SM_STRIDO, SM_THUMPY, SM_JUICY, SM_BIGRIG, SM_LAPLET, SM_CLACKER};
         for (unsigned q = 0; q < sizeof carried / sizeof carried[0]; ++q)
         {
             const uint32_t id = holder(0x900000u + q * 4099u, carried[q]);
             bg_add(id, carried[q], s_types[carried[q]].radio, -70);
-            for (int w8 = 0; w8 < 200 && !target_ok(&G); ++w8) tickw(1000, "passer-by");
-            const int got = target_ok(&G) && G.target_id == id;
-            printf("  %s passing a quiet spot (quiet %d): %s\n", s_types[carried[q]].name, G.place_quiet, got ? "turns up" : "never turns up");
-            expect(got == (carried[q] != SM_CLACKER), "carried gadgets turn up at a quiet spot, a keyboard doesn't");
+            int got = 0;
+            for (int tries = 0; tries < 6 && !got; ++tries)
+            {
+                for (int w8 = 0; w8 < 200 && !target_ok(&G); ++w8) tickw(1000, "passer-by");
+                got = target_ok(&G) && G.target_id == id;
+                if (!got && target_ok(&G)) catch_now("something else at home", 0);   /* more at home is fine now */
+            }
+            printf("  %s passing by: %s\n", s_types[carried[q]].name, got ? "turns up" : "never turns up");
+            expect(got, "anything new turns up at home too");
             if (target_ok(&G)) catch_now("passer-by", 0);
             nbg--;
         }

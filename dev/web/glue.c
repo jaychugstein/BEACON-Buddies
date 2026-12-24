@@ -23,6 +23,7 @@ void w_sight(unsigned id, int type, int radio, int ch, int rssi)
     sm_sight(&G, &s);
 }
 void w_motion(float m) { sm_motion(&G, m); }
+void w_tilt(float x, float y, float z) { const float d[3] = {x, y, z}; sm_tilt(&G, d); }
 int w_grow_in(void) { return (G.save.grow_at == 0U) ? -1 : ((G.save.grow_at > G.save.total) ? (int)(G.save.grow_at - G.save.total) : 0); }
 int w_grow(void) { int n = 0; for (int t = 0; t < SM_TYPES; ++t) { n += (G.save.slots[t].no != 0U) && (G.save.slots[t].grown < 2U); } if (n > 0) { G.save.grow_at = G.save.total; if (G.screen == SC_RADAR) { G.screen_ms = G.now - SM_GROW_QUIET_MS; } } return n; }   /* testing only: one grows as soon as the radar is quiet */
 void w_tick(unsigned now) { sm_tick(&G, now); }
@@ -65,7 +66,7 @@ int w_holds(unsigned id, int t) { return holds_beast(&G, id, (uint8_t)t) ? 1 : 0
 unsigned w_place_id(void) { return G.place_id; }
 int w_place_quiet(void) { return G.place_quiet ? 1 : 0; }
 int w_place_caught(unsigned id) { const sm_place_t *p = place_find(&G, id); return p ? p->caught : 0; }
-int w_place_rest(unsigned id) { const sm_place_t *p = place_find(&G, id); return (p && p->caught >= SM_PLACE_MAX) ? (int)p->rest_until : 0; }
+int w_place_rest(unsigned id) { (void)id; return 0; }   /* 0.9.9: places never rest */
 int w_wait_left(void) { int32_t d = (int32_t)(G.next_ms - G.now); return (d > 0) ? d : 0; }
 void w_skip_wait(void) { G.next_ms = G.now; }
 int w_patience_left(void) { return (int)patience_left(&G); }

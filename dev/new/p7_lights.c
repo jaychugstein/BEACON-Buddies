@@ -2,10 +2,11 @@
 /* lights                                                              */
 /* ------------------------------------------------------------------ */
 
-/* Every light does the same thing at the same moment, so the patterns look right however the
-   POOM's lights are laid out. What changes is colour, brightness and speed: closer means warmer
-   colours and a faster beat, a nervous beast flickers red, and a beast's rarity is its colour.
-   Only the parties (a catch, a milestone, a buddy going mega) twinkle light by light. */
+/* Every light shows the same colour at the same moment. What changes is colour, brightness and
+   speed: closer means warmer colours and a faster beat, a nervous beast flickers red, and a beast's
+   rarity is its colour. While the radar listens, the two groups of lights (6 under the arrows,
+   3 by the buttons) take turns in brightness. Only the parties (a catch, a milestone, a buddy
+   going mega) twinkle light by light. */
 
 /* How bright a buddy's colour is while you look at it. Big ones glow slowly up and down. Mega ones
    have a heartbeat: two quick pulses and a rest, in their rarity's colour. */
@@ -335,62 +336,96 @@ static void lights(sm_game_t *g)
             }
             else
             {
-                /* listening: a soft blue glow comes and goes with the radar's pulse. This spot is
-                   resting: the same, slower, in a dim white */
-                const uint32_t per = g->place_quiet ? (2U * SM_IDLE_PULSE_MS) : SM_IDLE_PULSE_MS;
-                const int br = sm_sin((int)((g->now % per) * 64U / per));
-                for (int i = 0; (i < SM_LEDS) && (br > 0); ++i)
+                /* Listening, in one soft blue. The six lights under the arrows flare with each pulse
+                   of the radar and fade as its ring spreads. The three by the buttons glow low, flare
+                   when a gadget turns up for the first time (with its blip), and in the last few
+                   seconds before a buddy could turn up they glow brighter and brighter.
+                   A spot that's resting: all nine breathe slowly in a dim white. */
+                const uint32_t per = idle_pulse_ms(g);
+                const uint32_t age = g->now - g->ping_ms;
+                const int k = (age < per) ? (255 - (int)((age * 255U) / per)) : 0;
+                if (g->place_quiet)
                 {
-                    if (g->place_quiet) led(g, i, br * 40 / 127, br * 40 / 127, br * 40 / 127);
-                    else led(g, i, 0, br * 90 / 127, br * 140 / 127);
+                    const int br = 6 + (k * k / 255) * 34 / 255;
+                    for (int i = 0; i < SM_LEDS; ++i)
+                    {
+                        led(g, i, br, br, br);
+                    }
+                }
+                else
+                {
+                    const int left = 12 + (k * k / 255) * 128 / 255;
+                    int right = 12;
+                    if (eager(g))
+                    {
+                        const int32_t due = (int32_t)(g->next_ms - g->now);
+                        right = (due <= 0) ? 110 : (12 + (int)(((int32_t)SM_EAGER_MS - due) * 98 / (int32_t)SM_EAGER_MS));
+                    }
+                    const uint32_t told = g->now - g->told_ms;
+                    if ((g->told_ms != 0U) && (told < 250U))
+                    {
+                        right = 255 - (int)(told * 120U / 250U);   /* somebody new */
+                    }
+                    for (int i = 0; i < SM_LEDS; ++i)
+                    {
+                        const int br = (i < 6) ? left : right;   /* 6 under the arrows, 3 by the buttons */
+                        led(g, i, 0, br * 90 / 140, br);
+                    }
                 }
             }
             break;
         case SC_ENCOUNTER:
             if ((g->enc_phase == PH_SENSE) || (g->enc_phase == PH_ANALYZE))
             {
-                /* how far along it is: the lights get brighter as the bar fills. White while
-                   detecting, blue while analyzing (with quick white blinks, like a scan), then its
-                   rarity's colour once that shows. Nervous: they turn red and flicker. */
-                const float lock = sm_clampf(g->enc_lock, 0.0f, 1.0f);
-                const int kb = 30 + (int)(lock * 200.0f);
+                /* step 1, all one colour: white while detecting, blue while analyzing (with quick white
+                   blinks, like a scan), then its rarity's colour once that shows. The 6 under the arrows
+                   brighten as the step fills up. The 3 by the buttons glow while the dot is in the circle
+                   and drop low when it slips out. Getting scared turns them red, with a flicker. */
+                const float prog = ((g->enc_phase == PH_ANALYZE) ? 0.5f : 0.0f) + sm_clampf(g->enc_lock, 0.0f, 1.0f) * 0.5f;
+                const int left = 30 + (int)(prog * 220.0f);
+                const int right = g->aim_out ? 45 : 200;
                 const float sp = sm_clampf(g->enc_spook, 0.0f, 1.0f);
                 const bool flick = (g->enc_spook > 0.15f) && ((((g->now / 70U) + (uint32_t)(g->enc_spook * 7.0f)) % 3U) == 0U);
+                const bool scan = (g->enc_phase == PH_ANALYZE) && !g->enc_revealed && twinkle(0, g->now / 60U, 6U);
+                int r0 = 160, g0 = 160, b0 = 160;   /* detecting: white */
+                if (flick)
+                {
+                    r0 = 255; g0 = 0; b0 = 0;
+                }
+                else if (scan)
+                {
+                    r0 = 255; g0 = 255; b0 = 255;
+                }
+                else
+                {
+                    if ((g->enc_phase == PH_ANALYZE) && g->enc_revealed)
+                    {
+                        const uint8_t *rc = s_rarity_rgb[(g->enc_rarity < SM_RARITIES) ? g->enc_rarity : 0];
+                        r0 = rc[0]; g0 = rc[1]; b0 = rc[2];
+                    }
+                    else if (g->enc_phase == PH_ANALYZE)
+                    {
+                        r0 = 0; g0 = 140; b0 = 255;
+                    }
+                    /* more scared, more red */
+                    r0 = r0 + (int)((float)(255 - r0) * sp);
+                    g0 = (int)((float)g0 * (1.0f - sp));
+                    b0 = (int)((float)b0 * (1.0f - sp));
+                }
                 for (int i = 0; i < SM_LEDS; ++i)
                 {
-                    if (flick)
-                    {
-                        led(g, i, 255, 0, 0);
-                    }
-                    else if ((g->enc_phase == PH_ANALYZE) && !g->enc_revealed && twinkle(0, g->now / 60U, 6U))
-                    {
-                        led(g, i, 255, 255, 255);
-                    }
-                    else
-                    {
-                        int r0 = 160, g0 = 160, b0 = 160;   /* detecting: white */
-                        if ((g->enc_phase == PH_ANALYZE) && g->enc_revealed)
-                        {
-                            const uint8_t *rc = s_rarity_rgb[(g->enc_rarity < SM_RARITIES) ? g->enc_rarity : 0];
-                            r0 = rc[0]; g0 = rc[1]; b0 = rc[2];
-                        }
-                        else if (g->enc_phase == PH_ANALYZE)
-                        {
-                            r0 = 0; g0 = 140; b0 = 255;
-                        }
-                        /* more nervous, more red */
-                        r0 = r0 + (int)((float)(255 - r0) * sp);
-                        g0 = (int)((float)g0 * (1.0f - sp));
-                        b0 = (int)((float)b0 * (1.0f - sp));
-                        led(g, i, r0 * kb / 255, g0 * kb / 255, b0 * kb / 255);
-                    }
+                    const int kb = (i < 6) ? left : right;   /* 6 under the arrows, 3 by the buttons */
+                    led(g, i, r0 * kb / 255, g0 * kb / 255, b0 * kb / 255);
                 }
             }
             else if (g->enc_phase == PH_MASH)
             {
-                /* its rarity's colour, brighter as the catch bar fills, blinking near the end */
+                /* step 3, its rarity's colour. The 6 under the arrows brighten as the catch bar fills;
+                   the 3 by the buttons flash with every press of A. All blink white near the end */
                 const float m = sm_clampf(g->enc_meter / 100.0f, 0.0f, 1.0f);
                 const bool blink = (m > 0.8f) && (((g->now / 100U) & 1U) == 0U);
+                const uint32_t tap = g->now - g->enc_tap_ms;
+                const int right = ((g->enc_tap_ms != 0U) && (tap < 140U)) ? (255 - (int)(tap * 150U / 140U)) : 70;
                 for (int i = 0; i < SM_LEDS; ++i)
                 {
                     if (blink)
@@ -399,7 +434,7 @@ static void lights(sm_game_t *g)
                     }
                     else
                     {
-                        rarity_led(g, i, g->enc_rarity, 50 + (int)(m * 205.0f));
+                        rarity_led(g, i, g->enc_rarity, (i < 6) ? (50 + (int)(m * 205.0f)) : right);
                     }
                 }
             }

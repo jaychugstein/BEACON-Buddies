@@ -88,9 +88,10 @@ typedef struct
 } sm_beast_t;
 #define SM_PTS_UNKNOWN (255U)
 
-/* A place, known by the Wi-Fi router you're near (its hashed id). Once 3 buddies are caught there,
-   it goes quiet until 10 more catches. Each kind also turns up only once per place until 10 more
-   catches, so the same phone (which keeps changing its address) can't be caught over and over. */
+/* A place, known by the Wi-Fi router you're near (its hashed id). Each kind turns up only once per
+   place until 10 more catches, so the same phone (which keeps changing its address) can't be caught
+   over and over. (Before 0.9.9 a place also went quiet after 3 catches: caught and rest_until are
+   still saved but no longer stop anything.) */
 typedef struct
 {
     uint32_t id;
@@ -239,6 +240,28 @@ typedef struct
     uint32_t first_ms;                    /* the soonest a buddy could turn up after opening the game */
     bool notice;                          /* the app has something to say (notice_msg) once on the radar */
     const char *notice_msg;
+    /* the listening radar (0.9.8): gadgets turning up, so the screen, a sound and the lights can show it */
+    uint32_t arrive_ms;                   /* when a gadget was last heard for the first time */
+    uint8_t arrive_radio;                 /* and on which radio */
+    uint32_t told_ms;                     /* when the last arrival got its blip (one per pulse at most) */
+    uint32_t thrum_ms;                    /* the pulse the last waiting thrum was for */
+    uint8_t heard_n[3];                   /* gadgets heard lately on Wi-Fi, Bluetooth and Zigbee */
+    bool hunt_on;                         /* the radar has been reached: the wait for the first buddy runs from then (0.9.8) */
+    /* the catch's steady step (0.9.9): a dot you keep in a circle by holding the POOM steady */
+    bool tilt_ok;                         /* the motion chip has said which way is down */
+    float grav[3];                        /* which way is down, smoothed (thousandths of g) */
+    float aim_ref[3];                     /* which way was down when you started holding it (it slowly follows you) */
+    bool aim_set;
+    float aim_x, aim_y;                   /* where the dot is: degrees from the middle, right and down */
+    float aim_wx, aim_wy, aim_tx, aim_ty; /* the buddy wriggling, pushing the dot, and where it's pushing to */
+    uint32_t aim_w_ms;                    /* when it last changed where it's pushing */
+    bool aim_out;                         /* the dot is outside the circle */
+    uint32_t aim_out_ms;                  /* when it last slipped out (for the warning sound) */
+    float enc_dev_sum, enc_dev_s;         /* how far from the middle the dot was, added up over the seconds held */
+    uint32_t enc_nag_ms;                  /* A was pressed too early: "not yet" shows from this time */
+    uint32_t enc_run_ms;                  /* B was pressed once: a second press runs away */
+    uint32_t enc_tap_ms;                  /* the last A press that counted, for the lights */
+    bool enc_let_go;                      /* you ran away (pressed B twice) */
 } sm_game_t;
 
 void sm_init(sm_game_t *g, const sm_save_t *save, uint32_t seed, uint32_t now_ms);
@@ -257,6 +280,7 @@ void sm_button(sm_game_t *g, uint8_t button);              /* a press, now */
 void sm_press(sm_game_t *g, uint8_t button, uint32_t at_ms, bool held); /* a press at this time; held = an arrow repeating while it's held down */
 void sm_sight(sm_game_t *g, const sm_sighting_t *s);        /* a device heard */
 void sm_motion(sm_game_t *g, float shake);                  /* 0 = dead still; about 10+ is a wobble */
+void sm_tilt(sm_game_t *g, const float down_mg[3]);         /* which way is down (sm_steady_t's lp): for the steady step of a catch */
 /* How much the POOM is moving, from its motion chip: 0 = dead still. It learns the chip's resting
    reading whenever the POOM is steady and keeps it up to date, so a wrong reading never sticks. */
 typedef struct
@@ -271,6 +295,8 @@ typedef struct
     uint16_t missed;                      /* readings missed in a row */
     bool table;                           /* the last second was stiller than any hand */
     float last;
+    float lp[3];                          /* which way is down, smoothed so steps and presses hardly show (0.9.9) */
+    bool lp_ok;
 } sm_steady_t;
 #define SM_STEADY_LOST (25U)              /* this many missed in a row (a second): the chip has stopped answering */
 float sm_steady(sm_steady_t *s, const float acc_mg[3], const float gyro_dps[3]);

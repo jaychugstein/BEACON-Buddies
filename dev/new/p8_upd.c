@@ -30,6 +30,12 @@ float sm_steady(sm_steady_t *s, const float acc[3], const float gyro[3])
     }
     s->have_prev = true;
     s->missed = 0U;
+    /* which way is down, smoothed over about a third of a second */
+    for (int k = 0; k < 3; ++k)
+    {
+        s->lp[k] = s->lp_ok ? (s->lp[k] + (acc[k] - s->lp[k]) * 0.15f) : acc[k];
+    }
+    s->lp_ok = true;
     if (s->n == 0U)
     {
         s->jolt = 0.0f;
@@ -93,24 +99,6 @@ float sm_steady_missed(sm_steady_t *s)
     return (s->missed >= SM_STEADY_LOST) ? 0.0f : s->last;
 }
 
-/* how nervous moving makes it: a little wobble slowly, a real shake fast, a jolt at once */
-static void spook_step(sm_game_t *g, float dt, float move, float calm, float per, float scale)
-{
-    if (!g->imu_ok)
-    {
-        return;
-    }
-    if (move > calm)
-    {
-        g->enc_spook += dt * (move - calm) / per * scale;
-    }
-    else
-    {
-        g->enc_spook -= dt * 0.25f;
-    }
-    g->enc_spook = sm_clampf(g->enc_spook, 0.0f, 1.0f);
-}
-
 static void update_encounter(sm_game_t *g, float dt)
 {
     const uint32_t in = g->now - g->enc_phase_ms;
@@ -120,35 +108,42 @@ static void update_encounter(sm_game_t *g, float dt)
         const bool sense = g->enc_phase == PH_SENSE;
         g->enc_table_ms += g->on_table ? (uint32_t)(dt * 1000.0f + 0.5f) : 0U;
         const float need_s = (float)(sense ? s_sense_ms[rar] : s_analyze_ms[rar]) / 1000.0f;
-        const float line = calm_line(g, rar);   /* your own usual stillness, stricter for rarer ones */
-        const bool settling = sense && (in < SM_SETTLE_MS);
-        const bool calm = !g->imu_ok || (g->shake < line);
+        const bool settling = sense && (in < SM_SETTLE_MS);   /* the press that started it, and getting a grip */
+        aim_step(g, dt, rar, settling);
+        const float far = aim_far(g, rar);
+        const bool inside = far <= 1.0f;
         if (!settling)
         {
-            if (g->imu_ok && (g->shake > SM_JOLT))
+            g->enc_dev_sum += dt * sm_clampf(far, 0.0f, 1.5f);
+            g->enc_dev_s += dt;
+            if (!inside)
             {
-                g->enc_spook = 1.0f;
+                g->enc_spook += dt / s_aim_out_s[rar];
+                if (!g->aim_out && ((g->now - g->aim_out_ms) >= 1200U))
+                {
+                    g->aim_out_ms = g->now;
+                    snd_nervous(g);   /* it slipped out: a little warning */
+                }
             }
-            spook_step(g, dt, g->shake, line, 8.0f, s_skittish[rar]);
+            else
+            {
+                g->enc_spook -= dt * 0.3f;
+            }
+            g->aim_out = !inside;
         }
-        if (calm || settling)
+        g->enc_spook = sm_clampf(g->enc_spook, 0.0f, 1.0f);
+        if (inside || settling)
         {
             g->enc_lock += dt / need_s;
+        }
+        else
+        {
+            g->enc_lock -= dt * 0.25f / need_s;   /* out of the circle: it slips back a little */
         }
         g->enc_lock = sm_clampf(g->enc_lock, 0.0f, 1.0f);
         if (g->enc_spook > g->enc_spook_peak)
         {
             g->enc_spook_peak = g->enc_spook;
-        }
-        /* a warning chirp when it starts getting nervous */
-        if ((g->enc_spook > 0.45f) && !g->enc_warned)
-        {
-            g->enc_warned = true;
-            snd_nervous(g);
-        }
-        else if (g->enc_spook < 0.2f)
-        {
-            g->enc_warned = false;
         }
         /* sensing: a slow soft heartbeat; analyzing: quick data blips */
         const uint32_t gap = sense ? 1000U : 160U;
@@ -189,14 +184,15 @@ static void update_encounter(sm_game_t *g, float dt)
             else
             {
                 g->enc_phase = PH_INTRO;
+                g->enc_meter = 10.0f;   /* step 2: presses while getting ready already count */
                 g->enc_revealed = true;
                 snd_appear(g, rar);
                 fx_start(g, FX_REVEAL);
             }
         }
-        else if (in > (uint32_t)(need_s * 2500.0f))
+        else if (in > (uint32_t)(need_s * 8000.0f) + 20000U)
         {
-            /* you took too long: it wandered off */
+            /* far too long with the dot going in and out: it wandered off */
             fled(g);
         }
         return;
@@ -206,8 +202,7 @@ static void update_encounter(sm_game_t *g, float dt)
         if (in >= SM_REVEAL_MS)
         {
             g->enc_phase = PH_MASH;
-            g->enc_phase_ms = g->now;
-            g->enc_meter = 10.0f;
+            g->enc_phase_ms = g->now;   /* the meter keeps any early presses made while getting ready */
             g->enc_spook = 0.0f;
             g->enc_warned = false;
             tune_start(g);
