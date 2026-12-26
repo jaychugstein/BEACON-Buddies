@@ -115,14 +115,14 @@ if ! build; then
     echo "Almost there: your apps need a bit more room. Building once more to make some."
     echo
     touch "$B/make-room"
-    build || { full && fail "the POOM's app space is full. Nothing on your POOM changed. Copy what Terminal shows and send it to Claude."; fail "the firmware didn't build (the error is above)"; }
+    build || { full && fail "the POOM's app space is full. Nothing on your POOM changed. Copy what Terminal shows and post it at github.com/jaychugstein/BEACON-Buddies/issues"; fail "the firmware didn't build (the error is above)"; }
   else
-    full && fail "the POOM's app space is full. Nothing on your POOM changed. Copy what Terminal shows and send it to Claude."
+    full && fail "the POOM's app space is full. Nothing on your POOM changed. Copy what Terminal shows and post it at github.com/jaychugstein/BEACON-Buddies/issues"
     fail "the firmware didn't build (the error is above)"
   fi
 fi
 
-grep -q '^CONFIG_SPIRAM=y' "$B/sdkconfig" || fail "the POOM's extra memory didn't switch on. Copy what Terminal shows and send it to Claude."
+grep -q '^CONFIG_SPIRAM=y' "$B/sdkconfig" || fail "the POOM's extra memory didn't switch on. Copy what Terminal shows and post it at github.com/jaychugstein/BEACON-Buddies/issues"
 
 echo
 grep -i "bytes.*free" "$LOG" | tail -1

@@ -484,6 +484,10 @@ it can tell "already caught" without knowing what the gadget was. Places are kep
 
 To open it again later: **THE GAMER**, then **GAME SLOT**, then **PLAY CURRENT GAME**. Your POOM needs firmware 1.0.19 or newer.
 
+**To keep it on your SD card**, click **Put it on my SD card** on the install page instead. It goes in the **JC Collection** folder. Then open **THE GAMER**, **GAME SLOT**, **LOAD NEW BIN**, then **JC Collection**, and pick it.
+
+**Got an SD card reader?** [Download BeaconBuddies.bin](https://github.com/jaychugstein/POOM-Apps/raw/main/apps/BeaconBuddies.bin) and copy it into the card's `apps` folder, then open **THE GAMER**, **GAME SLOT**, **LOAD NEW BIN** and pick it.
+
 <details>
 <summary>Build it into the firmware yourself</summary>
 
